@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Polo Neón: ayuda a un duende a escapar de la fábrica de Papá Noel. Videojuego navideño hecho con HTML, CSS y JavaScript.">
+  <title>Polo Neón · Fuga de la fábrica de Papá Noel</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="juego">
+
+    <!-- ===================== PANTALLA DE INICIO ===================== -->
+    <section id="pantalla-inicio" class="pantalla activa" aria-labelledby="titulo-juego">
+      <header class="portada">
+        <h1 id="titulo-juego" class="titulo-neon">Polo Neón</h1>
+        <p class="subtitulo">Fuga de la fábrica de Papá Noel</p>
+      </header>
+
+      <button id="boton-jugar" class="boton" type="button">Jugar</button>
+      <p class="record">Récord: <span id="record-inicio">0</span> puntos</p>
+
+      <section class="como-jugar" aria-labelledby="titulo-como-jugar">
+        <h2 id="titulo-como-jugar">Cómo se juega</h2>
+        <ul class="reglas">
+          <li>Eres un duende harto de hacer horas extra: escapa de las 3 plantas de la fábrica.</li>
+          <li>Los vigilantes llevan linterna. Si entras en su luz, dan la alarma y te persiguen.</li>
+          <li>Una bola de nieve deja KO a un vigilante. Si uno te toca, te pillan.</li>
+          <li>Cuando todos los vigilantes están KO, se abre la salida.</li>
+          <li>Tienes 3 vidas para toda la partida.</li>
+        </ul>
+        <dl class="controles">
+          <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt>
+          <dd>Moverte</dd>
+          <dt>Ratón</dt>
+          <dd>Apuntar</dd>
+          <dt>Clic</dt>
+          <dd>Lanzar una bola de nieve</dd>
+          <dt><kbd>R</kbd></dt>
+          <dd>Reintentar la planta</dd>
+        </dl>
+      </section>
+    </section>
+
+    <!-- ===================== PANTALLA DE JUEGO ===================== -->
+    <section id="pantalla-juego" class="pantalla" aria-label="Partida en curso">
+      <header class="marcador">
+        <p>Planta <span id="planta-actual">1</span>/3</p>
+        <p>Vidas <span id="vidas" class="vidas">♥♥♥</span></p>
+        <p class="bolas">Bolas
+          <span class="bola"></span>
+          <span class="bola"></span>
+          <span class="bola"></span>
+        </p>
+        <p><span id="puntos">0</span> pts</p>
+        <p id="combo" class="combo">x1</p>
+      </header>
+
+      <!-- Zona de juego: el mapa (casillas) y, encima, los personajes y los avisos -->
+      <div id="zona-juego" class="zona-juego">
+        <div id="mapa" class="mapa"></div>
+        <div id="entidades" class="entidades"></div>
+
+        <section id="aviso-pillado" class="aviso" aria-labelledby="titulo-pillado">
+          <h2 id="titulo-pillado">¡Pillado!</h2>
+          <p>Te quedan <span id="vidas-restantes">2</span> vidas</p>
+          <p>Pulsa <kbd>R</kbd> para reintentar</p>
+        </section>
+
+        <section id="aviso-planta" class="aviso" aria-labelledby="titulo-planta">
+          <h2 id="titulo-planta">¡Planta superada!</h2>
+          <p>Puntos de la planta: <span id="puntos-planta">0</span></p>
+          <button id="boton-siguiente" class="boton" type="button">Siguiente planta</button>
+        </section>
+      </div>
+
+      <footer class="ayuda">
+        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> moverte · Ratón apuntar · Clic lanzar · <kbd>R</kbd> reintentar</p>
+      </footer>
+    </section>
+
+    <!-- ===================== PANTALLA DE VICTORIA ===================== -->
+    <section id="pantalla-victoria" class="pantalla" aria-labelledby="titulo-victoria">
+      <h2 id="titulo-victoria" class="titulo-neon">¡Has escapado!</h2>
+      <p>Puntuación final: <strong id="puntos-victoria">0</strong></p>
+      <p id="nuevo-record" class="nuevo-record">¡Nuevo récord!</p>
+      <button id="boton-repetir-victoria" class="boton" type="button">Jugar otra vez</button>
+    </section>
+
+    <!-- ===================== PANTALLA DE DERROTA ===================== -->
+    <section id="pantalla-derrota" class="pantalla" aria-labelledby="titulo-derrota">
+      <h2 id="titulo-derrota" class="titulo-neon">Fin del turno</h2>
+      <p>Te han devuelto al taller.</p>
+      <p>Puntuación: <strong id="puntos-derrota">0</strong></p>
+      <button id="boton-repetir-derrota" class="boton" type="button">Volver a intentarlo</button>
+    </section>
+
+  </main>
+
+  <footer class="creditos">
+    <p>Álvaro González Medina · DAM · Jornada de Interciclo</p>
+  </footer>
+</body>
+</html>
