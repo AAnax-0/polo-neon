@@ -1,4 +1,310 @@
 /* ==========================================================
    POLO NEÓN · Fuga de la fábrica de Papá Noel
    Hoja de estilos principal
+
+   1. Tipografías
+   2. Variables
+   3. Base
+   4. Sistema de pantallas
+   5. Botones y teclas
+   6. Pantalla de inicio
+   7. Créditos
+   8. Animaciones
    ========================================================== */
+
+
+/* ---------- 1. Tipografías ---------- */
+/* Están descargadas en assets/fuentes para que funcionen sin internet */
+
+@font-face {
+  font-family: "Monoton";
+  src: url("assets/fuentes/monoton.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "VT323";
+  src: url("assets/fuentes/vt323.woff2") format("woff2");
+  font-display: swap;
+}
+
+
+/* ---------- 2. Variables ---------- */
+
+:root {
+  color-scheme: dark;
+
+  /* Colores */
+  --color-fondo: #0b0614;
+  --color-panel: rgb(22 13 38 / 0.85);
+  --color-texto: #f4ecff;
+  --color-texto-suave: #b9a7d6;
+  --color-rosa: #ff2fd6;
+  --color-cian: #22e5ff;
+  --color-verde: #39ff88;
+  --color-rojo: #ff3355;
+  --color-dorado: #ffd23f;
+
+  /* Tipografías */
+  --fuente-titulo: "Monoton", Impact, sans-serif;
+  --fuente-texto: "VT323", "Courier New", monospace;
+
+  /* Brillos de neón (se usan en text-shadow y box-shadow) */
+  --brillo-rosa: 0 0 4px #fff, 0 0 12px var(--color-rosa), 0 0 32px var(--color-rosa);
+  --brillo-cian: 0 0 8px var(--color-cian), 0 0 24px var(--color-cian);
+
+  /* Medidas y tiempos */
+  --espacio: 1rem;
+  --radio: 10px;
+  --duracion-rapida: 0.2s;
+  --duracion-pantalla: 0.5s;
+}
+
+
+/* ---------- 3. Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--fuente-texto);
+  font-size: 1.35rem;
+  line-height: 1.3;
+  color: var(--color-texto);
+  /* Noche morada con un brillo rosa arriba y la rejilla del plano de la fábrica */
+  background-color: var(--color-fondo);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgb(255 47 214 / 0.2), transparent 60%),
+    linear-gradient(rgb(34 229 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(34 229 255 / 0.06) 1px, transparent 1px);
+  background-size: auto, 40px 40px, 40px 40px;
+}
+
+
+/* ---------- 4. Sistema de pantallas ---------- */
+/* Todas las pantallas ocupan la misma celda del grid, una encima de otra.
+   Solo se ve la que tiene la clase .activa; las demás quedan transparentes. */
+
+.juego {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--espacio);
+}
+
+.pantalla {
+  grid-area: 1 / 1;
+  width: min(100%, 960px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.96);
+  transition:
+    opacity var(--duracion-pantalla) ease,
+    transform var(--duracion-pantalla) ease,
+    visibility var(--duracion-pantalla);
+}
+
+.pantalla.activa {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+}
+
+/* Los avisos de la partida (¡Pillado!, Planta superada) empiezan ocultos */
+.aviso {
+  display: none;
+}
+
+
+/* ---------- 5. Botones y teclas ---------- */
+
+.boton {
+  padding: 0.25em 1.5em;
+  font-family: var(--fuente-texto);
+  font-size: 1.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-cian);
+  text-shadow: 0 0 8px var(--color-cian);
+  background-color: transparent;
+  border: 3px solid var(--color-cian);
+  border-radius: var(--radio);
+  box-shadow: var(--brillo-cian), inset 0 0 12px rgb(34 229 255 / 0.35);
+  cursor: pointer;
+  transition:
+    background-color var(--duracion-rapida),
+    color var(--duracion-rapida),
+    transform var(--duracion-rapida);
+}
+
+.boton:hover,
+.boton:focus-visible {
+  color: var(--color-fondo);
+  text-shadow: none;
+  background-color: var(--color-cian);
+  transform: translateY(-3px) scale(1.05);
+  outline: none;
+}
+
+.boton:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+/* El botón principal «respira» para llamar la atención de quien pasa por el stand */
+.boton-principal {
+  animation: latido-brillo 1.6s ease-in-out infinite;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.3em;
+  font-family: var(--fuente-texto);
+  font-size: 0.95em;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-texto);
+  background-color: rgb(255 255 255 / 0.06);
+  border: 2px solid var(--color-texto-suave);
+  border-bottom-width: 4px; /* el borde de abajo más grueso hace que parezca una tecla */
+  border-radius: 6px;
+}
+
+
+/* ---------- 6. Pantalla de inicio ---------- */
+
+.portada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.titulo-neon {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: clamp(2.6rem, 8vw, 5.5rem);
+  font-weight: 400;
+  line-height: 1.1;
+  color: #ffe6fa;
+  text-shadow: var(--brillo-rosa);
+  animation: parpadeo-neon 5s linear infinite;
+}
+
+.subtitulo {
+  margin: 0.4em 0 0;
+  font-size: clamp(1.2rem, 2.6vw, 1.8rem);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-verde);
+  text-shadow: 0 0 8px var(--color-verde);
+}
+
+.record {
+  margin: 0;
+  color: var(--color-dorado);
+  text-shadow: 0 0 6px rgb(255 210 63 / 0.6);
+}
+
+.como-jugar {
+  width: min(100%, 760px);
+  padding: 1rem 1.5rem;
+  text-align: left;
+  background-color: var(--color-panel);
+  border: 2px solid rgb(255 47 214 / 0.5);
+  border-radius: var(--radio);
+  box-shadow: 0 0 24px rgb(255 47 214 / 0.25);
+}
+
+.como-jugar h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.8rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-rosa);
+}
+
+.reglas {
+  margin: 0 0 1rem;
+  padding-left: 1.4em;
+}
+
+.reglas li::marker {
+  content: "❄  ";
+  color: var(--color-cian);
+}
+
+/* Controles: lista de definiciones colocada en un grid (tecla | acción) */
+.controles {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin: 0;
+}
+
+.controles dt {
+  text-align: right;
+  color: var(--color-cian);
+}
+
+.controles dd {
+  margin: 0;
+}
+
+/* En pantallas anchas caben dos controles por fila */
+@media (min-width: 700px) {
+  .controles {
+    grid-template-columns: repeat(2, max-content 1fr);
+  }
+}
+
+
+/* ---------- 7. Créditos ---------- */
+
+.creditos {
+  padding: 0.5rem;
+  font-size: 1rem;
+  text-align: center;
+  color: var(--color-texto-suave);
+}
+
+.creditos p {
+  margin: 0;
+}
+
+
+/* ---------- 8. Animaciones ---------- */
+
+/* Tubo de neón viejo: casi siempre encendido, con algún fallo breve */
+@keyframes parpadeo-neon {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% {
+    opacity: 1;
+    text-shadow: var(--brillo-rosa);
+  }
+  20%, 24%, 55% {
+    opacity: 0.55;
+    text-shadow: none;
+  }
+}
+
+/* El brillo del botón crece y decrece como si respirara */
+@keyframes latido-brillo {
+  0%, 100% {
+    box-shadow: var(--brillo-cian), inset 0 0 12px rgb(34 229 255 / 0.35);
+  }
+  50% {
+    box-shadow: 0 0 14px var(--color-cian), 0 0 44px var(--color-cian), inset 0 0 18px rgb(34 229 255 / 0.5);
+  }
+}

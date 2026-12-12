@@ -24,3 +24,8 @@ Estoy desarrollando este proyecto con la ayuda de Claude (IA de Anthropic) como 
 - **Idea:** la IA me propuso cinco ideas de juego. Preferí una idea propia, un juego al estilo *Hotline Miami* en la fábrica de Papá Noel, y la IA me ayudó a adaptarla.
 - **Planificación:** la IA me ayudó a definir las mecánicas, las reglas, la puntuación y la lista de tareas, teniendo en cuenta la rúbrica.
 - **Estructura HTML (tarea 1):** la IA creó los archivos en mi ordenador y me explicó el código; yo lo he revisado y probado.
+- **Estilos de la pantalla de inicio (tarea 2):** la IA escribió el CSS (colores, tipografías, transiciones y animaciones) y me lo explicó; yo lo he revisado y probado.
+
+## Créditos
+
+- Tipografías [Monoton](https://fonts.google.com/specimen/Monoton) (Vernon Adams) y [VT323](https://fonts.google.com/specimen/VT323) (Peter Hull), con licencia SIL Open Font License 1.1. Las licencias están en `assets/fuentes/`.
