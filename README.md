@@ -17,6 +17,8 @@ Proyecto para la **Jornada de Interciclo** del ciclo de Desarrollo de Aplicacion
 1. Descarga o clona este repositorio.
 2. Abre `index.html` en un navegador actualizado (Chrome, Firefox o Edge).
 
+Para probar una planta concreta, añade `?planta=2` o `?planta=3` al final de la dirección (por ejemplo, `index.html?planta=3`).
+
 ## Uso de IA
 
 Estoy desarrollando este proyecto con la ayuda de Claude (IA de Anthropic) como tutor. Aquí apunto en qué partes la he usado:
@@ -25,6 +27,8 @@ Estoy desarrollando este proyecto con la ayuda de Claude (IA de Anthropic) como 
 - **Planificación:** la IA me ayudó a definir las mecánicas, las reglas, la puntuación y la lista de tareas, teniendo en cuenta la rúbrica.
 - **Estructura HTML (tarea 1):** la IA creó los archivos en mi ordenador y me explicó el código; yo lo he revisado y probado.
 - **Estilos de la pantalla de inicio (tarea 2):** la IA escribió el CSS (colores, tipografías, transiciones y animaciones) y me lo explicó; yo lo he revisado y probado.
+- **Pantalla de juego y mapa (tarea 3):** la IA escribió el código que dibuja la planta a partir de un array con CSS Grid y me lo explicó; yo lo he revisado y probado.
+- **Diseño de las plantas:** tomé como referencia unos mapas de estilo *Hotline Miami* que generé yo y pedí que las plantas tuvieran el máximo detalle. La IA diseñó las tres plantas siguiendo su estilo y su composición (suelos, alfombras, muebles, objetos navideños y detalles del suelo, todo dibujado con CSS) y me explicó el código: las capas de suelo y objetos, los muros que se unen con sus vecinos y la cuadrícula de decoración donde un mueble puede ocupar varias casillas.
 
 ## Créditos
 

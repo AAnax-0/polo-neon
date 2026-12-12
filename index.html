@@ -45,7 +45,7 @@
     </section>
 
     <!-- ===================== PANTALLA DE JUEGO ===================== -->
-    <section id="pantalla-juego" class="pantalla" aria-label="Partida en curso">
+    <section id="pantalla-juego" class="pantalla pantalla-juego" aria-label="Partida en curso">
       <header class="marcador">
         <p>Planta <span id="planta-actual">1</span>/3</p>
         <p>Vidas <span id="vidas" class="vidas">♥♥♥</span></p>
@@ -58,9 +58,10 @@
         <p id="combo" class="combo">x1</p>
       </header>
 
-      <!-- Zona de juego: el mapa (casillas) y, encima, los personajes y los avisos -->
+      <!-- Zona de juego: el mapa (casillas) y, encima, la decoración, los personajes y los avisos -->
       <div id="zona-juego" class="zona-juego">
         <div id="mapa" class="mapa"></div>
+        <div id="decoracion" class="decoracion"></div>
         <div id="entidades" class="entidades"></div>
 
         <section id="aviso-pillado" class="aviso" aria-labelledby="titulo-pillado">

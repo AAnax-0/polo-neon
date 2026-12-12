@@ -8,8 +8,12 @@
    4. Sistema de pantallas
    5. Botones y teclas
    6. Pantalla de inicio
-   7. Créditos
-   8. Animaciones
+   7. Pantalla de juego
+   8. Mapa: suelos y muros
+   9. Decoración: alfombras, objetos y detalles
+   10. Personajes
+   11. Créditos
+   12. Animaciones
    ========================================================== */
 
 
@@ -271,7 +275,1015 @@ kbd {
 }
 
 
-/* ---------- 7. Créditos ---------- */
+/* ---------- 7. Pantalla de juego ---------- */
+/* El tamaño de cada casilla se calcula para que el mapa quepa en la pantalla.
+   JavaScript cambia --columnas y --filas según el mapa de cada planta. */
+
+.pantalla-juego {
+  --columnas: 20;
+  --filas: 12;
+  --casilla: min(
+    calc((100vw - 3rem) / var(--columnas)),
+    calc((100vh - 13rem) / var(--filas)),
+    64px
+  );
+  width: auto;
+  gap: 0.6rem;
+}
+
+.marcador {
+  width: calc(var(--columnas) * var(--casilla));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 1.5rem;
+  padding: 0.2rem 1rem;
+  font-size: 1.5rem;
+  background-color: var(--color-panel);
+  border: 2px solid rgb(34 229 255 / 0.4);
+  border-radius: var(--radio);
+}
+
+.marcador p {
+  margin: 0;
+}
+
+.vidas {
+  letter-spacing: 0.15em;
+  color: var(--color-rojo);
+  text-shadow: 0 0 8px var(--color-rojo);
+}
+
+.bolas {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.bola {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  background-color: var(--color-texto);
+  box-shadow: 0 0 6px #fff;
+}
+
+/* El combo solo se verá cuando encadenes KO (tarea 9) */
+.combo {
+  visibility: hidden;
+  color: var(--color-dorado);
+}
+
+.zona-juego {
+  position: relative;
+  width: calc(var(--columnas) * var(--casilla));
+  height: calc(var(--filas) * var(--casilla));
+  /* Marco de neón con box-shadow: a diferencia de border, no ocupa espacio */
+  box-shadow: 0 0 0 3px var(--color-cian), 0 0 28px rgb(34 229 255 / 0.45);
+}
+
+/* Capa de los personajes, encima del mapa (la usaremos en la tarea 4) */
+.entidades {
+  position: absolute;
+  inset: 0;
+}
+
+.ayuda {
+  font-size: 1.1rem;
+  color: var(--color-texto-suave);
+}
+
+.ayuda p {
+  margin: 0;
+}
+
+
+/* ---------- 8. Mapa: suelos y muros ---------- */
+/* JavaScript crea un div por casilla y el grid las coloca en filas y columnas.
+   Cada planta tiene un tema (.taller, .almacen, .hangar) que cambia el color de las paredes.
+   Las clases v0, v1 y v2 dan pequeñas variaciones para que el suelo no parezca repetido. */
+
+.mapa {
+  --color-pared: #e4ddf7;
+  --color-poste: #ffffff;
+  --color-cristal: #7ff3ff;
+  display: grid;
+  grid-template-columns: repeat(var(--columnas), 1fr);
+  grid-template-rows: repeat(var(--filas), 1fr);
+  width: 100%;
+  height: 100%;
+}
+
+.mapa.almacen {
+  --color-pared: #a9f2ff;
+  --color-poste: #e9fdff;
+}
+
+.mapa.hangar {
+  --color-pared: #b6ffc6;
+  --color-poste: #ecfff1;
+}
+
+.casilla {
+  position: relative;
+}
+
+/* --- Suelos: todos dibujados solo con degradados --- */
+
+.casilla.negra {
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.05), transparent 40%) 0 0 / 50% 50%,
+    conic-gradient(#15101f 25%, #1d1630 0 50%, #15101f 0 75%, #1d1630 0) 0 0 / 50% 50%;
+}
+
+.casilla.blanca {
+  background:
+    linear-gradient(#a9a6bd 1px, transparent 1px) 0 0 / 50% 50%,
+    linear-gradient(90deg, #a9a6bd 1px, transparent 1px) 0 0 / 50% 50%,
+    linear-gradient(135deg, #dcd9ea, #c4c1d6);
+}
+
+/* Madera: tablas con juntas que cambian de sitio según la variante, y vetas */
+.casilla.madera {
+  --junta: 30%;
+  background:
+    linear-gradient(90deg, transparent calc(var(--junta) - 1px), #4a2914 calc(var(--junta) - 1px) calc(var(--junta) + 1px), transparent calc(var(--junta) + 1px)) 0 0 / 100% 25%,
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(#7a4a2b 0 calc(25% - 2px), #4a2914 calc(25% - 2px) 25%);
+}
+
+.casilla.madera.v1 {
+  --junta: 70%;
+}
+
+.casilla.madera.v2 {
+  --junta: 50%;
+}
+
+/* Damero rojo y blanco, como un bastón de caramelo */
+.casilla.damero {
+  background: conic-gradient(#efe9f7 25%, #c4243f 0 50%, #efe9f7 0 75%, #c4243f 0) 0 0 / 50% 50%;
+}
+
+.casilla.azulejo {
+  background:
+    linear-gradient(#0c2c4d 2px, transparent 2px) 0 0 / 33.34% 33.34%,
+    linear-gradient(90deg, #0c2c4d 2px, transparent 2px) 0 0 / 33.34% 33.34%,
+    linear-gradient(135deg, #2a7cbb, #1a5f96);
+}
+
+/* Hormigón con alguna mancha de aceite según la variante */
+.casilla.hormigon {
+  --mancha: linear-gradient(transparent, transparent);
+  background:
+    var(--mancha),
+    linear-gradient(rgb(0 0 0 / 0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(0 0 0 / 0.3) 1px, transparent 1px),
+    #3b3a4c;
+}
+
+.casilla.hormigon.v1 {
+  --mancha: radial-gradient(ellipse 30% 20% at 35% 60%, rgb(0 0 0 / 0.22), transparent 80%);
+}
+
+.casilla.hormigon.v2 {
+  --mancha: radial-gradient(circle at 70% 30%, rgb(255 255 255 / 0.06) 0 12%, transparent 13%);
+}
+
+/* Moqueta de toda la sala: rombos y ribete dorado solo donde se acaba */
+.casilla.alfombra {
+  background:
+    repeating-conic-gradient(from 45deg, rgb(255 210 63 / 0.12) 0 25%, transparent 0 50%) 0 0 / 25% 25%,
+    #8a1430;
+}
+
+.casilla.alfombra:not(.con-arriba) {
+  border-top: 5px double var(--color-dorado);
+}
+
+.casilla.alfombra:not(.con-abajo) {
+  border-bottom: 5px double var(--color-dorado);
+}
+
+.casilla.alfombra:not(.con-izquierda) {
+  border-left: 5px double var(--color-dorado);
+}
+
+.casilla.alfombra:not(.con-derecha) {
+  border-right: 5px double var(--color-dorado);
+}
+
+/* Pista de despegue: bordes amarillos y línea discontinua en el centro */
+.casilla.pista {
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.05) 0 1px, transparent 2px) 0 0 / 20% 20%,
+    #232331;
+}
+
+.casilla.pista.con-abajo {
+  background:
+    linear-gradient(90deg, #fff 0 50%, transparent 50%) 0 100% / 50% 3px repeat-x,
+    #232331;
+}
+
+.casilla.pista:not(.con-arriba) {
+  border-top: 3px solid var(--color-dorado);
+}
+
+.casilla.pista:not(.con-abajo) {
+  border-bottom: 3px solid var(--color-dorado);
+}
+
+/* Nieve de fuera del edificio, con algún montoncito según la variante */
+.casilla.exterior {
+  --monton: linear-gradient(transparent, transparent);
+  background:
+    var(--monton),
+    radial-gradient(circle, rgb(255 255 255 / 0.75) 0 1px, transparent 1.5px) 0 0 / 33.34% 33.34%,
+    radial-gradient(circle, rgb(255 255 255 / 0.35) 0 1px, transparent 1.5px) 15% 25% / 50% 50%,
+    #16233d;
+}
+
+.casilla.exterior.v1 {
+  --monton: radial-gradient(ellipse 45% 30% at 60% 45%, rgb(220 235 255 / 0.18), transparent 75%);
+}
+
+/* Cinta transportadora: rayas que avanzan sin parar */
+.casilla.cinta {
+  background-color: #1c1430;
+  background-image: linear-gradient(90deg, rgb(255 255 255 / 0.16) 0 30%, transparent 30%);
+  background-size: calc(var(--casilla) / 4) 100%;
+  border-block: 3px solid #4a3a6b;
+  animation: cinta-en-marcha 0.5s linear infinite;
+}
+
+/* Salida: escaleras con un borde rojo mientras siga cerrada */
+.casilla.salida {
+  background: repeating-linear-gradient(90deg, #e9e5f7 0 calc(25% - 3px), #6c6688 calc(25% - 3px) 25%);
+}
+
+.casilla.salida:not(.con-arriba) {
+  border-top: 3px solid var(--color-rojo);
+}
+
+.casilla.salida:not(.con-abajo) {
+  border-bottom: 3px solid var(--color-rojo);
+}
+
+.casilla.salida:not(.con-izquierda) {
+  border-left: 3px solid var(--color-rojo);
+}
+
+.casilla.salida:not(.con-derecha) {
+  border-right: 3px solid var(--color-rojo);
+}
+
+/* En el hangar, la salida es la plataforma para subir al trineo */
+.mapa.hangar .casilla.salida {
+  background: repeating-linear-gradient(45deg, var(--color-dorado) 0 6px, #3a2e00 6px 12px);
+}
+
+/* --- Muros y ventanas --- */
+/* Cada muro se dibuja con dos barras: ::before (horizontal) y ::after (vertical).
+   Sin vecinas, las barras se quedan en el cuadradito del centro; con vecinas, se alargan hacia ellas. */
+
+.casilla:is(.muro, .ventana) {
+  background-color: #08050f;
+}
+
+.casilla:is(.muro, .ventana)::before,
+.casilla:is(.muro, .ventana)::after {
+  content: "";
+  position: absolute;
+  inset: 34%;
+  background-color: var(--color-pared);
+}
+
+.casilla.ventana::before,
+.casilla.ventana::after {
+  background-color: var(--color-cristal);
+  box-shadow: 0 0 8px var(--color-cristal);
+}
+
+.casilla:is(.muro, .ventana).con-izquierda::before {
+  left: 0;
+}
+
+.casilla:is(.muro, .ventana).con-derecha::before {
+  right: 0;
+}
+
+.casilla:is(.muro, .ventana).con-arriba::after {
+  top: 0;
+}
+
+.casilla:is(.muro, .ventana).con-abajo::after {
+  bottom: 0;
+}
+
+/* Poste en las esquinas, los cruces y los extremos de los muros */
+.casilla.poste {
+  background-image: linear-gradient(var(--color-poste), var(--color-poste));
+  background-size: 52% 52%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+
+/* ---------- 9. Decoración: alfombras, objetos y detalles ---------- */
+/* Es una segunda cuadrícula encima del mapa. Cada pieza se coloca con grid-area y puede
+   ocupar varias casillas, así que una mesa larga se dibuja como un solo mueble.
+   --alto y --ancho dicen cuántas casillas ocupa; .vertical, si es más alta que ancha. */
+
+.decoracion {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--columnas), 1fr);
+  grid-template-rows: repeat(var(--filas), 1fr);
+}
+
+.pieza,
+.alfombrilla {
+  position: relative;
+}
+
+/* Orden de capas: alfombras abajo, luego los detalles que se pisan y encima los objetos */
+.alfombrilla {
+  z-index: 0;
+}
+
+.pieza.decorado {
+  z-index: 1;
+}
+
+.pieza.solido {
+  z-index: 2;
+}
+
+/* --- Alfombras (varias franjas concéntricas con box-shadow inset) --- */
+
+.alfombrilla {
+  margin: calc(var(--casilla) * 0.1);
+  border-radius: 3px;
+}
+
+.alfombrilla.roja {
+  background:
+    repeating-conic-gradient(from 45deg, rgb(255 210 63 / 0.22) 0 25%, transparent 0 50%) 0 0 / calc(var(--casilla) / 3) calc(var(--casilla) / 3),
+    #9c1c35;
+  box-shadow: inset 0 0 0 3px var(--color-dorado), inset 0 0 0 7px #9c1c35, inset 0 0 0 9px #ffe9a8;
+}
+
+/* Como las alfombras de colores de los mapas de referencia */
+.alfombrilla.arcoiris {
+  background: #6a2bd1;
+  box-shadow:
+    inset 0 0 0 4px #ff5f7e,
+    inset 0 0 0 8px #ffd23f,
+    inset 0 0 0 12px #39ff88,
+    inset 0 0 0 16px #22e5ff;
+}
+
+/* Tartán navideño: rayas verdes y doradas que se cruzan sobre fondo rojo */
+.alfombrilla.cuadros {
+  background:
+    repeating-linear-gradient(90deg, rgb(20 90 50 / 0.75) 0 6px, transparent 6px 18px),
+    repeating-linear-gradient(0deg, rgb(20 90 50 / 0.75) 0 6px, transparent 6px 18px),
+    repeating-linear-gradient(90deg, transparent 0 11px, rgb(255 210 63 / 0.6) 11px 12px, transparent 12px 18px),
+    #b3203a;
+  box-shadow: inset 0 0 0 3px #3d0a14;
+}
+
+/* Copos de nieve sobre azul */
+.alfombrilla.azul {
+  background:
+    radial-gradient(circle, #fff 0 1.5px, transparent 2px) 0 0 / 12px 12px,
+    radial-gradient(circle, rgb(255 255 255 / 0.5) 0 1px, transparent 1.5px) 6px 6px / 12px 12px,
+    #1d3b7a;
+  box-shadow: inset 0 0 0 3px #e9f1ff, inset 0 0 0 6px #1d3b7a, inset 0 0 0 7px #9fc2ff;
+}
+
+.alfombrilla.verde {
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.25) 0 2px, transparent 2.5px) 0 0 / 14px 14px,
+    #1d6b3f;
+  box-shadow: inset 0 0 0 3px var(--color-rojo), inset 0 0 0 6px #1d6b3f, inset 0 0 0 8px #fff;
+}
+
+/* --- Detalles que se pisan --- */
+
+/* Foco de luz en el suelo: un halo grande y suave alrededor de la casilla */
+.pieza.luz::before {
+  content: "";
+  position: absolute;
+  inset: -90%;
+  background: radial-gradient(circle, rgb(255 225 150 / 0.26), transparent 60%);
+}
+
+.pieza.luz.v1::before {
+  background: radial-gradient(circle, rgb(255 47 214 / 0.2), transparent 60%);
+}
+
+.pieza.luz.v2::before {
+  background: radial-gradient(circle, rgb(34 229 255 / 0.2), transparent 60%);
+}
+
+/* Papel de regalo y lazos tirados */
+.pieza.papeles {
+  background:
+    linear-gradient(35deg, transparent 40%, var(--color-rojo) 40% 60%, transparent 60%) 20% 25% / 32% 20% no-repeat,
+    linear-gradient(-20deg, transparent 40%, var(--color-verde) 40% 60%, transparent 60%) 70% 70% / 34% 18% no-repeat,
+    radial-gradient(circle, var(--color-dorado) 0 30%, transparent 35%) 62% 22% / 16% 16% no-repeat,
+    radial-gradient(circle, transparent 30%, var(--color-cian) 32% 45%, transparent 47%) 25% 75% / 28% 28% no-repeat;
+  opacity: 0.85;
+}
+
+.pieza.papeles.v1 {
+  transform: rotate(90deg);
+}
+
+.pieza.papeles.v2 {
+  transform: rotate(200deg);
+}
+
+/* Flecha amarilla pintada en el suelo */
+.pieza.flecha::before {
+  content: "";
+  position: absolute;
+  inset: 25% 12%;
+  background: rgb(255 210 63 / 0.55);
+  clip-path: polygon(0 35%, 60% 35%, 60% 5%, 100% 50%, 60% 95%, 60% 65%, 0 65%);
+}
+
+/* Huellas de botas en la nieve */
+.pieza.huellas {
+  background:
+    radial-gradient(ellipse 11% 16% at 30% 22%, rgb(8 14 30 / 0.5) 0 70%, transparent 75%),
+    radial-gradient(ellipse 11% 16% at 55% 42%, rgb(8 14 30 / 0.5) 0 70%, transparent 75%),
+    radial-gradient(ellipse 11% 16% at 34% 62%, rgb(8 14 30 / 0.5) 0 70%, transparent 75%),
+    radial-gradient(ellipse 11% 16% at 59% 82%, rgb(8 14 30 / 0.5) 0 70%, transparent 75%);
+}
+
+/* Guirnalda de luces sobre los muros: dos juegos de bombillas que se encienden por turnos */
+.pieza.guirnalda {
+  background: linear-gradient(transparent calc(50% - 1px), #0f3a22 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.6));
+}
+
+.pieza.guirnalda::before,
+.pieza.guirnalda::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-size: var(--casilla) 100%;
+  background-repeat: repeat-x;
+  animation: parpadeo-luces 1.4s ease-in-out infinite alternate;
+}
+
+.pieza.guirnalda::before {
+  background-image:
+    radial-gradient(circle at 12.5% 50%, var(--color-rojo) 0 3.5px, transparent 4px),
+    radial-gradient(circle at 62.5% 50%, var(--color-dorado) 0 3.5px, transparent 4px);
+}
+
+.pieza.guirnalda::after {
+  background-image:
+    radial-gradient(circle at 37.5% 50%, var(--color-verde) 0 3.5px, transparent 4px),
+    radial-gradient(circle at 87.5% 50%, var(--color-cian) 0 3.5px, transparent 4px);
+  animation-delay: -1.4s;
+}
+
+.pieza.guirnalda.vertical {
+  background: linear-gradient(90deg, transparent calc(50% - 1px), #0f3a22 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+}
+
+.pieza.guirnalda.vertical::before,
+.pieza.guirnalda.vertical::after {
+  background-size: 100% var(--casilla);
+  background-repeat: repeat-y;
+}
+
+.pieza.guirnalda.vertical::before {
+  background-image:
+    radial-gradient(circle at 50% 12.5%, var(--color-rojo) 0 3.5px, transparent 4px),
+    radial-gradient(circle at 50% 62.5%, var(--color-dorado) 0 3.5px, transparent 4px);
+}
+
+.pieza.guirnalda.vertical::after {
+  background-image:
+    radial-gradient(circle at 50% 37.5%, var(--color-verde) 0 3.5px, transparent 4px),
+    radial-gradient(circle at 50% 87.5%, var(--color-cian) 0 3.5px, transparent 4px);
+}
+
+/* --- Objetos sólidos de una casilla --- */
+
+/* Regalos: un paquete grande y otro pequeño delante, cada uno con su lazo */
+.pieza.regalo {
+  --papel: var(--color-rojo);
+  --lazo: var(--color-dorado);
+  --papel-2: var(--color-verde);
+  --lazo-2: #fff;
+}
+
+.pieza.regalo.v1 {
+  --papel: var(--color-verde);
+  --lazo: var(--color-rojo);
+  --papel-2: #2f6fe0;
+  --lazo-2: var(--color-dorado);
+}
+
+.pieza.regalo.v2 {
+  --papel: #2f6fe0;
+  --lazo: #fff;
+  --papel-2: var(--color-rojo);
+  --lazo-2: var(--color-dorado);
+}
+
+.pieza.regalo::before,
+.pieza.regalo::after {
+  content: "";
+  position: absolute;
+  border-radius: 3px;
+}
+
+.pieza.regalo::before {
+  inset: 10% 24% 26% 10%;
+  background:
+    radial-gradient(circle at 38% 40%, var(--lazo) 0 10%, transparent 11%),
+    radial-gradient(circle at 62% 40%, var(--lazo) 0 10%, transparent 11%),
+    linear-gradient(90deg, transparent 42%, var(--lazo) 42% 58%, transparent 58%),
+    linear-gradient(transparent 42%, var(--lazo) 42% 58%, transparent 58%),
+    var(--papel);
+  box-shadow: 0 0 8px var(--papel), 2px 3px 0 rgb(0 0 0 / 0.35);
+}
+
+.pieza.regalo::after {
+  inset: 54% 10% 10% 54%;
+  background:
+    linear-gradient(90deg, transparent 40%, var(--lazo-2) 40% 60%, transparent 60%),
+    linear-gradient(transparent 40%, var(--lazo-2) 40% 60%, transparent 60%),
+    var(--papel-2);
+  box-shadow: 2px 3px 0 rgb(0 0 0 / 0.35);
+}
+
+/* Saco de juguetes visto desde arriba: pliegues hacia la boca, cuerda roja y juguetes asomando */
+.pieza.saco::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 42% 44%, var(--color-rojo) 0 8%, transparent 9%),
+    radial-gradient(circle at 58% 40%, #2f6fe0 0 7%, transparent 8%),
+    radial-gradient(circle at 54% 58%, var(--color-dorado) 0 7%, transparent 8%),
+    radial-gradient(circle at 40% 58%, var(--color-verde) 0 5%, transparent 6%),
+    radial-gradient(circle, #3b2412 0 24%, var(--color-rojo) 25% 31%, transparent 32%),
+    repeating-conic-gradient(rgb(0 0 0 / 0.2) 0 6deg, transparent 6deg 36deg),
+    radial-gradient(circle at 40% 35%, #cfa070, #7a5230);
+  box-shadow: 2px 3px 0 rgb(0 0 0 / 0.35);
+}
+
+/* Árbol de Navidad: estrella verde con bolas de colores sobre un faldón rojo */
+.pieza.arbol {
+  background: radial-gradient(circle closest-side, #c4243f 0 82%, #efe9f7 83% 92%, transparent 93%);
+  filter: drop-shadow(0 0 6px rgb(57 255 136 / 0.5));
+}
+
+.pieza.arbol::before {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  background:
+    radial-gradient(circle, var(--color-dorado) 0 13%, transparent 14%),
+    radial-gradient(circle at 30% 40%, var(--color-rojo) 0 6%, transparent 7%),
+    radial-gradient(circle at 70% 32%, var(--color-cian) 0 6%, transparent 7%),
+    radial-gradient(circle at 62% 72%, var(--color-rosa) 0 6%, transparent 7%),
+    radial-gradient(circle at 32% 70%, #fff 0 5%, transparent 6%),
+    radial-gradient(circle, #34c972 0 35%, #13703a 75%);
+  clip-path: polygon(50% 0%, 61% 25%, 85% 15%, 75% 39%, 100% 50%, 75% 61%, 85% 85%, 61% 75%,
+                     50% 100%, 39% 75%, 15% 85%, 25% 61%, 0% 50%, 25% 39%, 15% 15%, 39% 25%);
+}
+
+/* Abeto de fuera: verde oscuro con nieve encima y su sombra en el suelo */
+.pieza.abeto {
+  filter: drop-shadow(3px 4px 0 rgb(0 0 0 / 0.35));
+}
+
+.pieza.abeto::before {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  background:
+    radial-gradient(circle at 42% 36%, rgb(255 255 255 / 0.9) 0 9%, transparent 10%),
+    radial-gradient(circle at 64% 58%, rgb(255 255 255 / 0.8) 0 8%, transparent 9%),
+    radial-gradient(circle at 32% 66%, rgb(255 255 255 / 0.7) 0 7%, transparent 8%),
+    radial-gradient(circle, #23784d 0 30%, #0d3b26 75%);
+  clip-path: polygon(50% 0%, 59% 22%, 78% 8%, 74% 31%, 97% 30%, 81% 47%, 100% 62%, 76% 66%,
+                     82% 90%, 60% 77%, 50% 100%, 40% 77%, 18% 90%, 24% 66%, 0% 62%, 19% 47%,
+                     3% 30%, 26% 31%, 22% 8%, 41% 22%);
+}
+
+/* Muñeco de nieve visto desde arriba: cuerpo, cabeza con bufanda, sombrero y nariz */
+.pieza.muneco::before {
+  content: "";
+  position: absolute;
+  inset: 28% 12% 4% 12%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 35%, #25303f 0 5%, transparent 6%),
+    radial-gradient(circle at 50% 55%, #25303f 0 5%, transparent 6%),
+    radial-gradient(circle at 40% 35%, #fff, #c9d6ea);
+  box-shadow: 3px 4px 0 rgb(0 0 0 / 0.3);
+}
+
+.pieza.muneco::after {
+  content: "";
+  position: absolute;
+  inset: 6% 26% 46% 26%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 78%, #ff8a1f 0 10%, transparent 11%),
+    radial-gradient(circle, #1b1b24 0 32%, #2c2c3a 33% 40%, transparent 41%),
+    radial-gradient(circle at 40% 35%, #fff, #d4def0);
+  box-shadow: 0 0 0 3px var(--color-rojo);
+}
+
+/* Farola: lámpara vista desde arriba con su halo de luz en la nieve */
+.pieza.farola::before {
+  content: "";
+  position: absolute;
+  inset: -110%;
+  background: radial-gradient(circle, rgb(255 230 160 / 0.32), transparent 60%);
+}
+
+.pieza.farola::after {
+  content: "";
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0 0 35%, #ffd23f 36% 62%, #5a4a10 63%);
+  box-shadow: 0 0 12px #ffd23f;
+}
+
+/* Máquina de juguetes: pantalla, botones, un juguete saliendo y un piloto que parpadea */
+.pieza.maquina {
+  --pantalla: var(--color-cian);
+  margin: calc(var(--casilla) * 0.08);
+  border: 2px solid #120b20;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 50% 92%, var(--color-rojo) 0 9%, transparent 10%),
+    linear-gradient(var(--pantalla), var(--pantalla)) 50% 26% / 64% 32% no-repeat,
+    radial-gradient(circle, var(--color-dorado) 0 45%, transparent 50%) 26% 70% / 22% 22% no-repeat,
+    radial-gradient(circle, #ff5f7e 0 45%, transparent 50%) 74% 70% / 22% 22% no-repeat,
+    linear-gradient(#3a2d58, #241a3a);
+  box-shadow: 0 0 10px var(--pantalla), 2px 3px 0 rgb(0 0 0 / 0.4);
+}
+
+.pieza.maquina.v1 {
+  --pantalla: var(--color-rosa);
+}
+
+.pieza.maquina.v2 {
+  --pantalla: var(--color-verde);
+}
+
+.pieza.maquina::after {
+  content: "";
+  position: absolute;
+  top: 6%;
+  right: 8%;
+  width: 12%;
+  height: 12%;
+  border-radius: 50%;
+  background: var(--color-verde);
+  box-shadow: 0 0 6px var(--color-verde);
+  animation: parpadeo-piloto 1s ease-in-out infinite;
+}
+
+/* Máquina de engranajes: una rueda dentada grande y otra pequeña girando al revés */
+.pieza.engranaje {
+  margin: calc(var(--casilla) * 0.06);
+  border: 2px solid #120b20;
+  border-radius: 6px;
+  background: linear-gradient(#433660, #2b2142);
+  box-shadow: 2px 3px 0 rgb(0 0 0 / 0.4);
+}
+
+.pieza.engranaje::before,
+.pieza.engranaje::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #2b2142 0 22%, #b4bcd9 23% 72%, transparent 73%),
+    repeating-conic-gradient(#b4bcd9 0 14deg, transparent 14deg 36deg);
+  animation: girar 4s linear infinite;
+}
+
+.pieza.engranaje::before {
+  inset: 8% 30% 30% 8%;
+}
+
+.pieza.engranaje::after {
+  inset: 58% 10% 10% 58%;
+  animation-direction: reverse;
+  animation-duration: 2s;
+}
+
+/* Horno de galletas: cuatro fuegos encendidos */
+.pieza.horno {
+  margin: calc(var(--casilla) * 0.08);
+  border: 2px solid #1e1e26;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 28% 30%, #ff7b2f 0 7%, #2a2a33 8% 17%, transparent 18%),
+    radial-gradient(circle at 72% 30%, #ff7b2f 0 7%, #2a2a33 8% 17%, transparent 18%),
+    radial-gradient(circle at 28% 72%, #ff7b2f 0 7%, #2a2a33 8% 17%, transparent 18%),
+    radial-gradient(circle at 72% 72%, #ff7b2f 0 7%, #2a2a33 8% 17%, transparent 18%),
+    linear-gradient(#6a6a7c, #4a4a58);
+  animation: brillo-horno 1.6s ease-in-out infinite alternate;
+}
+
+/* Váter visto desde arriba: cisterna y taza */
+.pieza.vater::before,
+.pieza.vater::after {
+  content: "";
+  position: absolute;
+  background: #f4f0fa;
+  box-shadow: 1px 2px 0 rgb(0 0 0 / 0.3);
+}
+
+.pieza.vater::before {
+  inset: 8% 22% 68% 22%;
+  border-radius: 3px;
+}
+
+.pieza.vater::after {
+  inset: 30% 26% 8% 26%;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(ellipse at 50% 55%, #9fc2ff 0 32%, #f4f0fa 34%);
+}
+
+/* Bidón de polvo mágico: brilla con un pulso violeta */
+.pieza.bidon::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 36%, #fff 0 6%, transparent 7%),
+    radial-gradient(circle, #f3d6ff 0 10%, #d58bff 11% 32%, #6a2bd1 33% 68%, #3a1670 69%);
+  animation: brillo-magico 1.8s ease-in-out infinite alternate;
+}
+
+/* Caja de madera con tablas en cruz */
+.pieza.caja::before {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border: 3px solid #6b4322;
+  background:
+    linear-gradient(45deg, transparent 44%, #6b4322 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, #6b4322 44% 56%, transparent 56%),
+    repeating-linear-gradient(#b8814a 0 calc(33.3% - 2px), #8a5a30 calc(33.3% - 2px) 33.3%);
+  box-shadow: 2px 3px 0 rgb(0 0 0 / 0.4);
+}
+
+.pieza.caja.v1::before {
+  inset: 16% 6% 6% 16%;
+}
+
+.pieza.caja.v2::before {
+  inset: 6% 16% 16% 6%;
+}
+
+/* Bala de heno con dos cuerdas */
+.pieza.heno::before {
+  content: "";
+  position: absolute;
+  inset: 14% 8%;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 27%, #7a4a14 27% 32%, transparent 32% 68%, #7a4a14 68% 73%, transparent 73%),
+    repeating-linear-gradient(80deg, #e9c46a 0 3px, #d4a843 3px 5px);
+  box-shadow: 2px 3px 0 rgb(0 0 0 / 0.35);
+}
+
+/* --- Muebles de varias casillas --- */
+/* --celda divide el mueble en tantos trozos como casillas ocupa (--ancho × --alto),
+   así cada casilla lleva su propio juguete, plato o puerta y ningún dibujo queda cortado. */
+
+.pieza:is(.banco, .mesa, .sofa, .estanteria, .taquillas, .litera, .encimera, .escritorio) {
+  --celda: calc(100% / var(--ancho)) calc(100% / var(--alto));
+  margin: calc(var(--casilla) * 0.1);
+  box-shadow: 2px 3px 0 rgb(0 0 0 / 0.4);
+}
+
+/* Banco de trabajo con un osito, un tren de juguete y tornillos */
+.pieza.banco {
+  border: 3px solid #4a2a12;
+  border-radius: 3px;
+  background-image:
+    radial-gradient(circle at 26% 48%, #8b5a2b 0 12%, transparent 13%),
+    radial-gradient(circle at 19% 30%, #8b5a2b 0 6%, transparent 7%),
+    radial-gradient(circle at 33% 30%, #8b5a2b 0 6%, transparent 7%),
+    radial-gradient(circle at 26% 52%, #e0b07a 0 5%, transparent 6%),
+    radial-gradient(ellipse 11% 8% at 62% 62%, var(--color-rojo) 0 90%, transparent 100%),
+    radial-gradient(ellipse 8% 8% at 78% 62%, #2f6fe0 0 90%, transparent 100%),
+    radial-gradient(circle at 70% 28%, #c8c8d8 0 4%, transparent 5%),
+    radial-gradient(circle at 80% 34%, #c8c8d8 0 4%, transparent 5%),
+    linear-gradient(#b8824e, #95602f);
+  background-size: var(--celda);
+}
+
+/* Mesa del comedor: mantel, camino de mesa rojo, platos con galletas y tazas de chocolate */
+.pieza.mesa {
+  border: 2px solid #b9b2cf;
+  border-radius: 4px;
+  background-image:
+    radial-gradient(circle at 30% 50%, #c98a4a 0 8%, #8a5527 9% 10%, transparent 11%),
+    radial-gradient(circle at 30% 50%, #fff 0 16%, #d8d2ea 17% 19%, transparent 20%),
+    radial-gradient(circle at 74% 48%, #5b3a22 0 6%, #fff 7% 10%, transparent 11%),
+    linear-gradient(transparent 38%, var(--color-rojo) 38% 62%, transparent 62%),
+    linear-gradient(#f4f0fa, #e3ddf0);
+  background-size: var(--celda);
+}
+
+.pieza.mesa.vertical {
+  background-image:
+    radial-gradient(circle at 50% 30%, #c98a4a 0 8%, #8a5527 9% 10%, transparent 11%),
+    radial-gradient(circle at 50% 30%, #fff 0 16%, #d8d2ea 17% 19%, transparent 20%),
+    radial-gradient(circle at 48% 74%, #5b3a22 0 6%, #fff 7% 10%, transparent 11%),
+    linear-gradient(90deg, transparent 38%, var(--color-rojo) 38% 62%, transparent 62%),
+    linear-gradient(#f4f0fa, #e3ddf0);
+}
+
+/* Sofá: respaldo arriba, reposabrazos a los lados y un cojín por casilla */
+.pieza.sofa {
+  border-inline: 6px solid #5e1240;
+  border-radius: 6px;
+  background-image:
+    linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 2px, transparent 2px),
+    linear-gradient(#5e1240 0 30%, transparent 30%),
+    linear-gradient(#c23a86, #9a2468);
+  background-size: calc(100% / var(--ancho)) 100%, 100% 100%, 100% 100%;
+}
+
+.pieza.sofa.vertical {
+  border-inline: 0;
+  border-block: 6px solid #5e1240;
+  background-image:
+    linear-gradient(rgb(0 0 0 / 0.28) 0 2px, transparent 2px),
+    linear-gradient(90deg, #5e1240 0 30%, transparent 30%),
+    linear-gradient(90deg, #c23a86, #9a2468);
+  background-size: 100% calc(100% / var(--alto)), 100% 100%, 100% 100%;
+}
+
+/* Estantería vista desde arriba: cajas de colores en fila */
+.pieza.estanteria {
+  border: 3px solid #1b1230;
+  background-image:
+    linear-gradient(90deg, #b8324a 0 20%, transparent 20% 25%, #2e9e5e 25% 47%, transparent 47% 52%,
+                    #c9a02e 52% 70%, transparent 70% 75%, #1f9fb3 75% 96%, transparent 96%),
+    linear-gradient(transparent 48%, #1b1230 48% 52%, transparent 52%),
+    linear-gradient(#3a2a55, #2a1d40);
+  background-size: calc(100% / var(--ancho)) 100%, 100% 100%, 100% 100%;
+}
+
+.pieza.estanteria.vertical {
+  background-image:
+    linear-gradient(#b8324a 0 20%, transparent 20% 25%, #2e9e5e 25% 47%, transparent 47% 52%,
+                    #c9a02e 52% 70%, transparent 70% 75%, #1f9fb3 75% 96%, transparent 96%),
+    linear-gradient(90deg, transparent 48%, #1b1230 48% 52%, transparent 52%),
+    linear-gradient(#3a2a55, #2a1d40);
+  background-size: 100% calc(100% / var(--alto)), 100% 100%, 100% 100%;
+}
+
+/* Taquillas metálicas: dos puertas por casilla con tirador y rejilla */
+.pieza.taquillas {
+  border: 2px solid #26304a;
+  background-image:
+    linear-gradient(90deg, #26304a 0 3px, transparent 3px calc(50% - 1px), #26304a calc(50% - 1px) calc(50% + 2px), transparent calc(50% + 2px)),
+    radial-gradient(circle at 38% 60%, #e2e4f0 0 4%, transparent 5%),
+    radial-gradient(circle at 88% 60%, #e2e4f0 0 4%, transparent 5%),
+    repeating-linear-gradient(transparent 0 14%, rgb(0 0 0 / 0.25) 14% 18%, transparent 18% 22%),
+    linear-gradient(#6577a3, #4a5a82);
+  background-size: var(--celda);
+}
+
+/* Litera: almohada y manta de cuadros (la almohada va arriba o a la izquierda según la orientación) */
+.pieza.litera {
+  border: 3px solid #5a3a20;
+  background-image:
+    linear-gradient(90deg, #f4f0fa 0 18%, #5a3a20 18% 20%, transparent 20%),
+    repeating-linear-gradient(45deg, #b3203a 0 6px, #1d6b3f 6px 12px);
+}
+
+.pieza.litera.vertical {
+  background-image:
+    linear-gradient(#f4f0fa 0 22%, #5a3a20 22% 24%, transparent 24%),
+    repeating-linear-gradient(45deg, #b3203a 0 6px, #1d6b3f 6px 12px);
+}
+
+/* Encimera: fregadero y bandeja de galletas en cada casilla */
+.pieza.encimera {
+  border: 2px solid #8d8aa3;
+  background-image:
+    radial-gradient(ellipse 22% 26% at 30% 50%, #7f9bb8 0 70%, #c9d6e6 75% 100%, transparent 102%),
+    radial-gradient(circle at 70% 40%, #c98a4a 0 6%, transparent 7%),
+    radial-gradient(circle at 82% 60%, #c98a4a 0 6%, transparent 7%),
+    radial-gradient(ellipse 22% 26% at 76% 50%, #2a2a33 0 90%, transparent 100%),
+    linear-gradient(#e3e0ee, #c7c3d8);
+  background-size: var(--celda);
+}
+
+/* Escritorio: monitor visto de canto con la luz de la pantalla, teclado, ratón y una taza */
+.pieza.escritorio {
+  border: 3px solid #3d2a1a;
+  background-image:
+    radial-gradient(ellipse 30% 5% at 46% 18%, #0e0e16 0 90%, transparent 100%),
+    radial-gradient(ellipse 28% 3% at 46% 25%, var(--color-cian) 0 80%, transparent 100%),
+    radial-gradient(ellipse 34% 18% at 46% 34%, rgb(34 229 255 / 0.25), transparent 100%),
+    radial-gradient(ellipse 22% 7% at 46% 60%, #d8d8e6 0 90%, transparent 100%),
+    radial-gradient(ellipse 4% 6% at 74% 62%, #d8d8e6 0 90%, transparent 100%),
+    radial-gradient(circle at 16% 72%, #5b3a22 0 5%, #fff 6% 8%, transparent 9%),
+    linear-gradient(#9a6a40, #7a5030);
+  background-size: var(--celda);
+}
+
+/* Trineo: rojo con ribete dorado, asiento, saco de regalos detrás y farol delante */
+.pieza.trineo {
+  margin: calc(var(--casilla) * 0.12) calc(var(--casilla) * 0.05);
+  border-radius: 18% 50% 50% 18% / 30% 50% 50% 30%;
+  background:
+    radial-gradient(circle at 96% 50%, #fffbe0 0 3%, rgb(255 210 63 / 0.7) 4% 7%, transparent 8%),
+    radial-gradient(circle at 15% 36%, var(--color-verde) 0 5%, transparent 6%),
+    radial-gradient(circle at 22% 62%, #2f6fe0 0 5%, transparent 6%),
+    radial-gradient(circle at 26% 40%, var(--color-dorado) 0 4%, transparent 5%),
+    radial-gradient(ellipse 18% 34% at 20% 50%, #7a4a24 0 85%, transparent 90%),
+    radial-gradient(ellipse 14% 30% at 58% 50%, #6e0f20 0 90%, transparent 100%),
+    linear-gradient(#e0263f, #a3102a);
+  box-shadow: inset 0 0 0 3px var(--color-dorado), 0 0 22px rgb(255 51 85 / 0.6);
+}
+
+/* Patines dorados por arriba y por abajo */
+.pieza.trineo::before,
+.pieza.trineo::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: -6%;
+  height: 7%;
+  border-radius: 0 999px 999px 0;
+  background: var(--color-dorado);
+  box-shadow: 0 0 6px var(--color-dorado);
+}
+
+.pieza.trineo::before {
+  top: -9%;
+}
+
+.pieza.trineo::after {
+  bottom: -9%;
+}
+
+
+/* ---------- 10. Personajes ---------- */
+/* Cada ficha mide una casilla y se coloca con transform usando --x y --y (en casillas).
+   Para moverla, JavaScript solo tendrá que cambiar esas dos variables (tarea 4). */
+
+.ficha {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--casilla);
+  height: var(--casilla);
+  transform: translate(calc(var(--x) * var(--casilla)), calc(var(--y) * var(--casilla)));
+}
+
+.ficha::before {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border: 3px solid var(--color-ficha);
+  border-radius: 50%;
+  background-color: rgb(0 0 0 / 0.55);
+  box-shadow: 0 0 10px var(--color-ficha), inset 0 0 8px var(--color-ficha);
+}
+
+.ficha.jugador {
+  --color-ficha: var(--color-verde);
+}
+
+.ficha.vigilante {
+  --color-ficha: var(--color-rojo);
+}
+
+
+/* ---------- 11. Créditos ---------- */
 
 .creditos {
   padding: 0.5rem;
@@ -285,7 +1297,7 @@ kbd {
 }
 
 
-/* ---------- 8. Animaciones ---------- */
+/* ---------- 12. Animaciones ---------- */
 
 /* Tubo de neón viejo: casi siempre encendido, con algún fallo breve */
 @keyframes parpadeo-neon {
@@ -306,5 +1318,58 @@ kbd {
   }
   50% {
     box-shadow: 0 0 14px var(--color-cian), 0 0 44px var(--color-cian), inset 0 0 18px rgb(34 229 255 / 0.5);
+  }
+}
+
+/* Las rayas de la cinta avanzan justo una raya y vuelven a empezar:
+   como todas son iguales, parece que se mueven sin fin */
+@keyframes cinta-en-marcha {
+  to {
+    background-position: calc(var(--casilla) / 4) 0;
+  }
+}
+
+
+/* Las bombillas de las guirnaldas se apagan y se encienden poco a poco */
+@keyframes parpadeo-luces {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.2;
+  }
+}
+
+/* Piloto verde de las máquinas de juguetes */
+@keyframes parpadeo-piloto {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* Ruedas dentadas de las máquinas */
+@keyframes girar {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Fuegos del horno de galletas */
+@keyframes brillo-horno {
+  from {
+    box-shadow: 0 0 6px rgb(255 123 47 / 0.4);
+  }
+  to {
+    box-shadow: 0 0 16px rgb(255 123 47 / 0.85);
+  }
+}
+
+/* Pulso violeta del polvo mágico */
+@keyframes brillo-magico {
+  from {
+    box-shadow: 0 0 8px #9b4dff;
+  }
+  to {
+    box-shadow: 0 0 20px #e0a8ff;
   }
 }
