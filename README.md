@@ -29,6 +29,9 @@ Estoy desarrollando este proyecto con la ayuda de Claude (IA de Anthropic) como 
 - **Estilos de la pantalla de inicio (tarea 2):** la IA escribió el CSS (colores, tipografías, transiciones y animaciones) y me lo explicó; yo lo he revisado y probado.
 - **Pantalla de juego y mapa (tarea 3):** la IA escribió el código que dibuja la planta a partir de un array con CSS Grid y me lo explicó; yo lo he revisado y probado.
 - **Diseño de las plantas:** tomé como referencia unos mapas de estilo *Hotline Miami* que generé yo y pedí que las plantas tuvieran el máximo detalle. La IA diseñó las tres plantas siguiendo su estilo y su composición (suelos, alfombras, muebles, objetos navideños y detalles del suelo, todo dibujado con CSS) y me explicó el código: las capas de suelo y objetos, los muros que se unen con sus vecinos y la cuadrícula de decoración donde un mueble puede ocupar varias casillas.
+- **Movimiento y apuntado (tarea 4):** la IA escribió el bucle del juego, el movimiento con choques contra muros y muebles y el giro hacia el ratón, y me lo explicó; yo lo he revisado y probado.
+- **Personajes en pixel art:** a partir de una captura de *Hotline Miami* que le pasé como referencia, la IA dibujó en pixel art al duende con su lanzador de bolas de nieve, a los vigilantes y la mira, y escribió la función que convierte esos dibujos de texto en sombras CSS.
+- **Bolas de nieve y animaciones (tarea 5):** a petición mía, la IA programó los disparos, la munición con recarga y los impactos, y las animaciones de retroceso, fogonazo, recarga, salpicadura, vigilante fuera de combate con estrellitas, texto «¡KO!» y temblor de pantalla, y me lo explicó; yo lo he revisado y probado.
 
 ## Créditos
 

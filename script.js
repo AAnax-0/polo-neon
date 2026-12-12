@@ -3,11 +3,18 @@
    Lógica del juego
 
    1. Plantas (mapas)
-   2. Elementos de la página
-   3. Pantallas
-   4. Mapa
-   5. Decoración y personajes
-   6. Arranque
+   2. Sprites en pixel art
+   3. Configuración
+   4. Elementos de la página
+   5. Estado de la partida
+   6. Pantallas
+   7. Mapa
+   8. Decoración y personajes
+   9. Controles: teclado y ratón
+   10. Jugador
+   11. Bolas de nieve, impactos y animaciones
+   12. Bucle principal
+   13. Arranque
    ========================================================== */
 
 'use strict';
@@ -226,18 +233,238 @@ const PLANTAS = [
 ];
 
 
-/* ---------- 2. Elementos de la página ---------- */
+/* ---------- 2. Sprites en pixel art ---------- */
+/* Los personajes también se dibujan con texto: cada letra es un píxel del color que indica la PALETA
+   y el punto es transparente. Los números 1 y 2 son los pies, que solo asoman en ese paso al andar.
+   Todos miran hacia la derecha; el CSS los gira según hacia dónde apunten.
+   crearSprite() convierte el dibujo en una lista de box-shadow: una sombra cuadrada por píxel.
+   Las sombras se miden en em, así el CSS cambia el tamaño de todo el sprite con un solo font-size. */
+
+const PALETA = {
+  'C': '#2a8db3', // cian oscuro
+  'F': '#6a7088', // metal oscuro
+  'G': '#1f8a47', // verde en sombra
+  'R': '#a3162f', // rojo oscuro
+  'U': '#1c2150', // uniforme oscuro
+  'W': '#b9c8e2', // blanco en sombra
+  'X': '#8e1328', // gorra en sombra
+  'c': '#8fe9ff', // cian del lanzador
+  'f': '#b4bacf', // metal
+  'g': '#43d673', // verde del gorro
+  'k': '#120e1a', // contorno
+  'l': '#fff6c0', // luz de la linterna
+  'n': '#5a3418', // botas y pelo
+  'p': '#ff2fd6', // rosa neón
+  'r': '#ee3350', // rojo
+  's': '#f6cda6', // piel
+  'u': '#323a78', // uniforme
+  'w': '#ffffff', // blanco
+  'x': '#d62a45', // gorra roja
+  'y': '#ffd23f', // amarillo
+};
+
+const SPRITES = {
+  // el duende con su lanzador de bolas de nieve
+  duende: [
+    '.........................',
+    '.......kkk...............',
+    '.....kkRsskk.............',
+    '..11kRRrrsrrk............',
+    '..11kRwwwwkrrk...........',
+    '...kRwggggwkrrkkkkkkkk...',
+    '.kkkwgGGgggwkrscrwwwcckkk',
+    'kwwgggGGgggwskscrwwwccCCw',
+    'kWwgggGGgggwskscrwwWccCCw',
+    '.kkkwgGGgggwkrsCrwwWCCkkk',
+    '...kRwggggwkrrkkkkkkkk...',
+    '..22kRwwwwkrrk...........',
+    '..22kRRrrsrrk............',
+    '.....kkRsskk.............',
+    '.......kkk...............',
+    '.........................',
+  ],
+  // vigilante de seguridad con linterna
+  vigilante: [
+    '.........................',
+    '......kkkkkk.............',
+    '.....kUUssuuk............',
+    '..11kUUuuskuuk...........',
+    '..11kUxxxxkkuuk..........',
+    '...kUxxxxxxkkuuk.....kkk.',
+    '...kxxXXxxxUUksskkkkkfflk',
+    '...kxXXXxyyUUkkfffffffflk',
+    '...kxXXXxyyUUkkFFFFFFfflk',
+    '...kxxXXxxxUUksskkkkkfflk',
+    '...kUxxxxxxkkuuk.....kkk.',
+    '..22kUxxxxkkuuk..........',
+    '..22kUUuuskuuk...........',
+    '.....kUUssuuk............',
+    '......kkkkkk.............',
+    '.........................',
+  ],
+  // vigilante fuera de combate: tumbado, con la gorra caída y nieve en el pecho
+  vigilanteKo: [
+    '.......................',
+    '.kkk....kk.............',
+    'kxxxk..kssk............',
+    'kxyxUk..kuk............',
+    'kxxxUk...kuk...........',
+    '.kkkkkk..kuukk.........',
+    '....ksskkuuuuukkkkkkk..',
+    '...ksskkkuuuwyUUUUUnnk.',
+    '..knnssssuwwwyuUUUUnnk.',
+    '..knssssRuwwwyukkkkkk..',
+    '..knnssskuwwWyUUUUUnnk.',
+    '...kkskkkuWwuyUUUUUnnk.',
+    '.....kkk.kkukkkkkkkkk..',
+    '.........kuk...kkkkk...',
+    '.........kuk..kfffflk..',
+    '........kuk....kkkkk...',
+    '.......kssk............',
+    '........kk.............',
+  ],
+  // bola de nieve
+  bola: [
+    '..kkk..',
+    '.kwwwk.',
+    'kwwwwwk',
+    'kwwwWwk',
+    'kwwWWwk',
+    '.kwwwk.',
+    '..kkk..',
+  ],
+  // salpicadura de nieve (también es el fogonazo del lanzador)
+  salpicadura: [
+    '...........',
+    '.....w..w..',
+    '...w.......',
+    '.w.......w.',
+    '....www....',
+    '....www....',
+    '....wwW....',
+    '.w...W...w.',
+    '...........',
+    '..w..w..w..',
+    '...........',
+  ],
+  // estrellitas que dan vueltas sobre un vigilante KO
+  estrellas: [
+    '......y......',
+    '.....ywy.....',
+    '......y......',
+    '.............',
+    '.............',
+    '.............',
+    '.............',
+    '.............',
+    '.y.........y.',
+    'ywy.......ywy',
+    '.y.........y.',
+    '.............',
+    '.............',
+  ],
+  // mira del ratón
+  mira: [
+    '.....k.....',
+    '....kpk....',
+    '....kpk....',
+    '....kpk....',
+    '.kkk.k.kkk.',
+    'kpppkwkpppk',
+    '.kkk.k.kkk.',
+    '....kpk....',
+    '....kpk....',
+    '....kpk....',
+    '.....k.....',
+  ],
+};
+
+function crearSprite(dibujo, paso = 0) {
+  const sombras = [];
+  dibujo.forEach((fila, y) => {
+    [...fila].forEach((letra, x) => {
+      const esPie = letra === '1' || letra === '2';
+      if (letra === '.' || (esPie && letra !== String(paso))) {
+        return; // píxel transparente o pie de otro paso
+      }
+      const color = esPie ? PALETA['n'] : PALETA[letra];
+      // En em: 1em = un píxel del sprite. El 0.06em de más tapa las rayitas que a veces quedan entre píxeles
+      sombras.push(`${x}em ${y}em 0 0.06em ${color}`);
+    });
+  });
+  return sombras.join(', ');
+}
+
+// Guarda cada sprite en una variable CSS de :root (--sprite-duende, --sprite-duende-paso1…)
+function prepararSprites() {
+  const raiz = document.documentElement.style;
+  for (const [nombre, dibujo] of Object.entries(SPRITES)) {
+    raiz.setProperty(`--sprite-${nombre}`, crearSprite(dibujo));
+  }
+  // Los que andan tienen además dos fotogramas con los pies
+  for (const nombre of ['duende', 'vigilante']) {
+    raiz.setProperty(`--sprite-${nombre}-paso1`, crearSprite(SPRITES[nombre], 1));
+    raiz.setProperty(`--sprite-${nombre}-paso2`, crearSprite(SPRITES[nombre], 2));
+  }
+}
+
+
+/* ---------- 3. Configuración ---------- */
+
+const VELOCIDAD_JUGADOR = 4.5; // casillas por segundo
+const RADIO_JUGADOR = 0.28;    // medio lado de la caja de choque del duende, en casillas
+const SUELOS_SOLIDOS = ['exterior', 'muro', 'ventana'];
+
+const MAX_BOLAS = 3;            // bolas de nieve que caben en el lanzador
+const TIEMPO_RECARGA = 1.5;     // segundos que tarda en rellenarse cada bola
+const ESPERA_DISPARO = 0.25;    // segundos mínimos entre dos disparos
+const VELOCIDAD_BOLA = 12;      // casillas por segundo
+const ALCANCE_BOLA = 16;        // casillas que recorre como mucho
+const RADIO_VIGILANTE = 0.4;    // distancia a la que una bola le da a un vigilante
+
+// Teclas de cada dirección. event.code indica la tecla física, así que no depende del idioma del teclado
+const TECLAS = {
+  arriba: ['KeyW', 'ArrowUp'],
+  abajo: ['KeyS', 'ArrowDown'],
+  izquierda: ['KeyA', 'ArrowLeft'],
+  derecha: ['KeyD', 'ArrowRight'],
+};
+
+
+/* ---------- 4. Elementos de la página ---------- */
 
 const pantallas = document.querySelectorAll('.pantalla');
 const pantallaJuego = document.getElementById('pantalla-juego');
 const capaMapa = document.getElementById('mapa');
 const capaDecoracion = document.getElementById('decoracion');
 const capaEntidades = document.getElementById('entidades');
+const zonaJuego = document.getElementById('zona-juego');
+const contadorBolas = document.querySelector('.bolas');
+const bolasMarcador = document.querySelectorAll('.bola');
+const mira = document.getElementById('mira');
 const textoPlanta = document.getElementById('planta-actual');
 const botonJugar = document.getElementById('boton-jugar');
 
 
-/* ---------- 3. Pantallas ---------- */
+/* ---------- 5. Estado de la partida ---------- */
+
+const partida = {
+  enMarcha: false,
+  columnas: 0,
+  solidas: [],   // solidas[fila][columna] vale true si en esa casilla no se puede entrar
+  jugador: null, // { x, y, angulo, ficha }: x e y son el centro del duende, en casillas
+  vigilantes: [], // { x, y, angulo, ko, ficha }
+  proyectiles: [], // bolas de nieve en vuelo: { x, y, dx, dy, recorrido, elemento }
+  bolas: MAX_BOLAS, // bolas que quedan en el lanzador
+  recarga: 0,      // segundos acumulados para la siguiente bola
+  esperaDisparo: 0, // segundos que faltan para poder volver a disparar
+};
+
+const teclas = new Set();     // códigos de las teclas que están pulsadas ahora mismo
+const raton = { x: 0, y: 0 }; // posición del ratón dentro de la zona de juego, en casillas
+
+
+/* ---------- 6. Pantallas ---------- */
 
 // Deja activa solo la pantalla con ese id; el CSS se encarga del fundido
 function mostrarPantalla(id) {
@@ -247,7 +474,7 @@ function mostrarPantalla(id) {
 }
 
 
-/* ---------- 4. Mapa ---------- */
+/* ---------- 7. Mapa ---------- */
 
 const DIRECCIONES = {
   arriba: [-1, 0],
@@ -297,6 +524,25 @@ function ponerPoste(casilla) {
   }
 }
 
+// Las mayúsculas son objetos sólidos, salvo J y V, que solo marcan dónde empiezan los personajes
+function esObjetoSolido(letra) {
+  return /[A-Z]/.test(letra) && letra !== 'J' && letra !== 'V';
+}
+
+// Tabla de casillas sólidas (muros, ventanas, nieve de fuera y objetos) para los choques
+function calcularSolidas(planta) {
+  const solidas = [];
+  for (let fila = 0; fila < planta.suelo.length; fila++) {
+    solidas.push([]);
+    for (let columna = 0; columna < planta.suelo[fila].length; columna++) {
+      const sueloSolido = SUELOS_SOLIDOS.includes(SUELOS[planta.suelo[fila][columna]]);
+      const objetoSolido = esObjetoSolido(planta.objetos[fila][columna]);
+      solidas[fila].push(sueloSolido || objetoSolido);
+    }
+  }
+  return solidas;
+}
+
 function dibujarSuelo(planta) {
   const filas = planta.suelo.length;
   const columnas = planta.suelo[0].length;
@@ -316,7 +562,7 @@ function dibujarSuelo(planta) {
 }
 
 
-/* ---------- 5. Decoración y personajes ---------- */
+/* ---------- 8. Decoración y personajes ---------- */
 
 // Coloca un elemento en la cuadrícula de decoración ocupando alto × ancho casillas
 function colocar(elemento, fila, columna, alto, ancho) {
@@ -343,13 +589,14 @@ function medirRectangulo(capa, fila, columna) {
   return { alto, ancho };
 }
 
-// Ficha de un personaje; --x y --y son su posición en casillas
+// Ficha de un personaje; --x y --y son su centro en casillas (por eso sumamos 0.5)
 function crearFicha(tipo, fila, columna) {
   const ficha = document.createElement('div');
-  ficha.className = 'ficha ' + tipo;
-  ficha.style.setProperty('--x', columna);
-  ficha.style.setProperty('--y', fila);
+  ficha.className = 'sprite ficha ' + tipo;
+  ficha.style.setProperty('--x', columna + 0.5);
+  ficha.style.setProperty('--y', fila + 0.5);
   capaEntidades.appendChild(ficha);
+  return ficha;
 }
 
 function dibujarAlfombras(planta) {
@@ -370,8 +617,18 @@ function dibujarObjetos(planta) {
       if (!tipo || ocupadas.has(`${fila},${columna}`)) {
         continue;
       }
-      if (tipo === 'jugador' || tipo === 'vigilante') {
-        crearFicha(tipo, fila, columna);
+      if (tipo === 'jugador') {
+        const ficha = crearFicha(tipo, fila, columna);
+        partida.jugador = { x: columna + 0.5, y: fila + 0.5, angulo: 0, ficha };
+        continue;
+      }
+      if (tipo === 'vigilante') {
+        // De momento cada vigilante mira hacia un lado; en la tarea 6 patrullarán
+        const ficha = crearFicha(tipo, fila, columna);
+        const angulos = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+        const angulo = angulos[(fila + columna) % 4];
+        ficha.style.setProperty('--angulo', angulo + 'rad');
+        partida.vigilantes.push({ x: columna + 0.5, y: fila + 0.5, angulo, ko: false, ficha });
         continue;
       }
 
@@ -385,9 +642,8 @@ function dibujarObjetos(planta) {
         }
       }
 
-      const letra = capa[fila][columna];
       const pieza = document.createElement('div');
-      const clase = letra === letra.toUpperCase() ? 'solido' : 'decorado';
+      const clase = esObjetoSolido(capa[fila][columna]) ? 'solido' : 'decorado';
       pieza.className = `pieza ${tipo} ${clase} ${variante(fila, columna)}`;
       colocar(pieza, fila, columna, medida.alto, medida.ancho);
     }
@@ -399,6 +655,10 @@ function dibujarMapa(planta) {
   pantallaJuego.style.setProperty('--columnas', planta.suelo[0].length);
   pantallaJuego.style.setProperty('--filas', planta.suelo.length);
   capaMapa.className = 'mapa ' + planta.tema; // cada planta tiene sus propios colores
+  partida.columnas = planta.suelo[0].length;
+  partida.solidas = calcularSolidas(planta);
+  partida.vigilantes = [];
+  partida.proyectiles = [];
 
   // Borramos la planta anterior, si la había
   capaMapa.innerHTML = '';
@@ -411,7 +671,278 @@ function dibujarMapa(planta) {
 }
 
 
-/* ---------- 6. Arranque ---------- */
+/* ---------- 9. Controles: teclado y ratón ---------- */
+
+const TECLAS_DEL_JUEGO = Object.values(TECLAS).flat();
+
+document.addEventListener('keydown', (evento) => {
+  teclas.add(evento.code);
+  // Durante la partida, las flechas no deben mover la página
+  if (partida.enMarcha && TECLAS_DEL_JUEGO.includes(evento.code)) {
+    evento.preventDefault();
+  }
+});
+
+document.addEventListener('keyup', (evento) => {
+  teclas.delete(evento.code);
+});
+
+// Si la ventana pierde el foco, olvidamos las teclas para que el duende no siga andando solo
+window.addEventListener('blur', () => teclas.clear());
+
+// Pasamos la posición del ratón de píxeles a casillas, igual que la del duende
+function seguirRaton(evento) {
+  const caja = zonaJuego.getBoundingClientRect();
+  const pixelesPorCasilla = caja.width / partida.columnas;
+  raton.x = (evento.clientX - caja.left) / pixelesPorCasilla;
+  raton.y = (evento.clientY - caja.top) / pixelesPorCasilla;
+  mira.style.setProperty('--x', raton.x);
+  mira.style.setProperty('--y', raton.y);
+}
+
+zonaJuego.addEventListener('mousemove', seguirRaton);
+
+// Al entrar también colocamos la mira: si el mapa aparece bajo el ratón, no debe salir en la esquina
+zonaJuego.addEventListener('mouseenter', (evento) => {
+  seguirRaton(evento);
+  mira.classList.add('visible');
+});
+
+zonaJuego.addEventListener('mouseleave', () => mira.classList.remove('visible'));
+
+// Clic izquierdo: disparar. preventDefault evita que el navegador empiece a seleccionar cosas
+zonaJuego.addEventListener('mousedown', (evento) => {
+  if (evento.button === 0 && partida.enMarcha) {
+    evento.preventDefault();
+    disparar();
+  }
+});
+
+
+/* ---------- 10. Jugador ---------- */
+
+function pulsada(direccion) {
+  return TECLAS[direccion].some((codigo) => teclas.has(codigo));
+}
+
+// Fuera del mapa también cuenta como sólido
+function esSolida(fila, columna) {
+  return partida.solidas[fila]?.[columna] ?? true;
+}
+
+// ¿Chocaría una caja de choque centrada en (x, y)? Miramos todas las casillas que pisaría
+function chocaria(x, y, radio) {
+  for (let fila = Math.floor(y - radio); fila <= Math.floor(y + radio); fila++) {
+    for (let columna = Math.floor(x - radio); columna <= Math.floor(x + radio); columna++) {
+      if (esSolida(fila, columna)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function moverJugador(dt) {
+  const jugador = partida.jugador;
+  let dx = 0;
+  let dy = 0;
+  if (pulsada('izquierda')) { dx -= 1; }
+  if (pulsada('derecha')) { dx += 1; }
+  if (pulsada('arriba')) { dy -= 1; }
+  if (pulsada('abajo')) { dy += 1; }
+
+  // En diagonal multiplicamos por 1/√2 para no ir más rápido que en línea recta
+  if (dx !== 0 && dy !== 0) {
+    dx *= Math.SQRT1_2;
+    dy *= Math.SQRT1_2;
+  }
+
+  // Cada eje se mueve por separado: si uno choca, el otro sigue y el duende resbala por la pared
+  const paso = VELOCIDAD_JUGADOR * dt;
+  if (!chocaria(jugador.x + dx * paso, jugador.y, RADIO_JUGADOR)) {
+    jugador.x += dx * paso;
+  }
+  if (!chocaria(jugador.x, jugador.y + dy * paso, RADIO_JUGADOR)) {
+    jugador.y += dy * paso;
+  }
+
+  jugador.ficha.classList.toggle('andando', dx !== 0 || dy !== 0);
+}
+
+// El duende mira hacia el ratón: Math.atan2 da el ángulo de la flecha que va del duende al ratón
+function apuntar() {
+  const jugador = partida.jugador;
+  jugador.angulo = Math.atan2(raton.y - jugador.y, raton.x - jugador.x);
+}
+
+// Pasamos la posición y el ángulo al CSS, que es quien coloca y gira la ficha
+function dibujarJugador() {
+  const { x, y, angulo, ficha } = partida.jugador;
+  ficha.style.setProperty('--x', x);
+  ficha.style.setProperty('--y', y);
+  ficha.style.setProperty('--angulo', angulo + 'rad');
+}
+
+
+/* ---------- 11. Bolas de nieve, impactos y animaciones ---------- */
+
+// Vuelve a lanzar una animación CSS de una sola vez: quita la clase, obliga al navegador a darse
+// cuenta (leer offsetWidth recalcula la página) y la vuelve a poner. Al terminar, la quita.
+function animarUnaVez(elemento, clase) {
+  elemento.classList.remove(clase);
+  void elemento.offsetWidth;
+  elemento.classList.add(clase);
+  elemento.addEventListener('animationend', function alTerminar(evento) {
+    if (evento.target === elemento) {
+      elemento.classList.remove(clase);
+      elemento.removeEventListener('animationend', alTerminar);
+    }
+  });
+}
+
+// Crea un elemento con su sprite en la capa de personajes, en la posición (x, y) en casillas
+function crearEnCapa(clase, x, y) {
+  const elemento = document.createElement('div');
+  elemento.className = clase;
+  elemento.style.setProperty('--x', x);
+  elemento.style.setProperty('--y', y);
+  capaEntidades.appendChild(elemento);
+  return elemento;
+}
+
+// Efectos que se borran solos cuando acaba su animación
+function crearEfecto(clase, x, y) {
+  const efecto = crearEnCapa(clase, x, y);
+  efecto.addEventListener('animationend', () => efecto.remove());
+  return efecto;
+}
+
+function mostrarTexto(texto, x, y) {
+  crearEfecto('texto-flotante', x, y).textContent = texto;
+}
+
+function disparar() {
+  if (partida.esperaDisparo > 0) {
+    return;
+  }
+  if (partida.bolas === 0) {
+    animarUnaVez(contadorBolas, 'sin-municion'); // el marcador tiembla: no quedan bolas
+    return;
+  }
+  partida.bolas--;
+  partida.esperaDisparo = ESPERA_DISPARO;
+
+  // La bola sale del centro del duende por debajo del dibujo, así parece que sale por la boca del lanzador
+  const { x, y, angulo, ficha } = partida.jugador;
+  const elemento = crearEnCapa('sprite bola-nieve', x, y);
+  partida.proyectiles.push({ x, y, dx: Math.cos(angulo), dy: Math.sin(angulo), recorrido: 0, elemento });
+  animarUnaVez(ficha, 'disparando'); // retroceso y fogonazo de nieve
+}
+
+// Cada TIEMPO_RECARGA segundos el lanzador recupera una bola (hasta MAX_BOLAS)
+function recargar(dt) {
+  partida.esperaDisparo = Math.max(0, partida.esperaDisparo - dt);
+  if (partida.bolas === MAX_BOLAS) {
+    partida.recarga = 0;
+    return;
+  }
+  partida.recarga += dt;
+  if (partida.recarga >= TIEMPO_RECARGA) {
+    partida.recarga = 0;
+    partida.bolas++;
+    animarUnaVez(partida.jugador.ficha, 'recargando'); // destello del duende al recargar
+  }
+}
+
+// Marcador: bolas llenas, la que se está rellenando (con su progreso en --carga) y las vacías
+function dibujarMarcadorBolas() {
+  bolasMarcador.forEach((bola, i) => {
+    bola.classList.toggle('cargada', i < partida.bolas);
+    bola.classList.toggle('recargando', i === partida.bolas);
+  });
+  contadorBolas.style.setProperty('--carga', partida.recarga / TIEMPO_RECARGA);
+}
+
+function vigilanteTocado(x, y) {
+  return partida.vigilantes.find((v) => !v.ko && Math.hypot(v.x - x, v.y - y) < RADIO_VIGILANTE);
+}
+
+function dejarKO(vigilante, bola) {
+  vigilante.ko = true;
+  // Se gira hacia el lado del que venía la bola y el CSS lo hace caer de espaldas
+  vigilante.angulo = Math.atan2(-bola.dy, -bola.dx);
+  vigilante.ficha.style.setProperty('--angulo', vigilante.angulo + 'rad');
+  vigilante.ficha.classList.add('ko');
+  mostrarTexto('¡KO!', vigilante.x, vigilante.y - 0.6);
+  animarUnaVez(zonaJuego, 'temblor');
+}
+
+function quitarBola(bola) {
+  bola.elemento.remove();
+  partida.proyectiles.splice(partida.proyectiles.indexOf(bola), 1);
+}
+
+function moverBolas(dt) {
+  // Recorremos una copia porque quitarBola() borra elementos de la lista original
+  for (const bola of [...partida.proyectiles]) {
+    const anteriorX = bola.x;
+    const anteriorY = bola.y;
+    const paso = VELOCIDAD_BOLA * dt;
+    bola.x += bola.dx * paso;
+    bola.y += bola.dy * paso;
+    bola.recorrido += paso;
+
+    const vigilante = vigilanteTocado(bola.x, bola.y);
+    if (vigilante) {
+      dejarKO(vigilante, bola);
+      crearEfecto('sprite salpicadura', bola.x, bola.y);
+      quitarBola(bola);
+    } else if (esSolida(Math.floor(bola.y), Math.floor(bola.x))) {
+      crearEfecto('sprite salpicadura', anteriorX, anteriorY); // salpica justo antes del muro
+      quitarBola(bola);
+    } else if (bola.recorrido > ALCANCE_BOLA) {
+      quitarBola(bola);
+    } else {
+      bola.elemento.style.setProperty('--x', bola.x);
+      bola.elemento.style.setProperty('--y', bola.y);
+    }
+  }
+}
+
+
+/* ---------- 12. Bucle principal ---------- */
+/* requestAnimationFrame llama a fotograma() antes de cada fotograma (unas 60 veces por segundo).
+   dt son los segundos desde el fotograma anterior: al multiplicar la velocidad por dt,
+   el duende va igual de rápido en un ordenador lento que en uno rápido. */
+
+let instanteAnterior = 0;
+
+function fotograma(instante) {
+  if (!partida.enMarcha) {
+    return;
+  }
+  // Como mucho 0,05 s: si la pestaña se queda parada, el duende no da un salto enorme al volver
+  const dt = Math.min((instante - instanteAnterior) / 1000, 0.05);
+  instanteAnterior = instante;
+
+  moverJugador(dt);
+  apuntar();
+  dibujarJugador();
+  recargar(dt);
+  moverBolas(dt);
+  dibujarMarcadorBolas();
+
+  requestAnimationFrame(fotograma);
+}
+
+function arrancarBucle() {
+  partida.enMarcha = true;
+  instanteAnterior = performance.now();
+  requestAnimationFrame(fotograma);
+}
+
+
+/* ---------- 13. Arranque ---------- */
 
 // Para probar una planta concreta, abre la página con ?planta=2 o ?planta=3 al final de la dirección
 function plantaElegida() {
@@ -423,7 +954,14 @@ function empezarPartida() {
   const indice = plantaElegida();
   textoPlanta.textContent = indice + 1;
   dibujarMapa(PLANTAS[indice]);
+  partida.bolas = MAX_BOLAS;
+  partida.recarga = 0;
+  // Hasta que se mueva el ratón, el duende mira hacia la derecha
+  raton.x = partida.jugador.x + 1;
+  raton.y = partida.jugador.y;
   mostrarPantalla('pantalla-juego');
+  arrancarBucle();
 }
 
+prepararSprites();
 botonJugar.addEventListener('click', empezarPartida);

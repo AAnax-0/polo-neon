@@ -11,7 +11,7 @@
    7. Pantalla de juego
    8. Mapa: suelos y muros
    9. Decoración: alfombras, objetos y detalles
-   10. Personajes
+   10. Personajes, bolas y efectos (pixel art)
    11. Créditos
    12. Animaciones
    ========================================================== */
@@ -321,12 +321,34 @@ kbd {
   gap: 0.35rem;
 }
 
+/* Bolas del marcador: vacías, llenas o rellenándose (--carga va de 0 a 1 y la pinta como un quesito) */
 .bola {
   width: 0.7em;
   height: 0.7em;
+  border: 2px solid rgb(255 255 255 / 0.35);
   border-radius: 50%;
-  background-color: var(--color-texto);
-  box-shadow: 0 0 6px #fff;
+  background-color: rgb(255 255 255 / 0.08);
+  transform: scale(0.8);
+  transition:
+    transform var(--duracion-rapida),
+    background-color var(--duracion-rapida),
+    box-shadow var(--duracion-rapida);
+}
+
+.bola.recargando {
+  background: conic-gradient(rgb(143 233 255 / 0.9) calc(var(--carga, 0) * 1turn), transparent 0);
+}
+
+.bola.cargada {
+  border-color: #fff;
+  background: #fff;
+  box-shadow: 0 0 8px #fff, 0 0 14px var(--color-cian);
+  transform: scale(1);
+}
+
+/* Si intentas disparar sin bolas, el marcador tiembla */
+.bolas.sin-municion {
+  animation: sin-municion 0.3s;
 }
 
 /* El combo solo se verá cuando encadenes KO (tarea 9) */
@@ -341,9 +363,16 @@ kbd {
   height: calc(var(--filas) * var(--casilla));
   /* Marco de neón con box-shadow: a diferencia de border, no ocupa espacio */
   box-shadow: 0 0 0 3px var(--color-cian), 0 0 28px rgb(34 229 255 / 0.45);
+  cursor: none; /* dentro del mapa, el puntero es la mira de neón */
+  user-select: none;
 }
 
-/* Capa de los personajes, encima del mapa (la usaremos en la tarea 4) */
+/* Temblor de pantalla al dejar a un vigilante fuera de combate */
+.zona-juego.temblor {
+  animation: temblor 0.25s linear;
+}
+
+/* Capa de los personajes, encima del mapa y de la decoración */
 .entidades {
   position: absolute;
   inset: 0;
@@ -1251,35 +1280,172 @@ kbd {
 }
 
 
-/* ---------- 10. Personajes ---------- */
-/* Cada ficha mide una casilla y se coloca con transform usando --x y --y (en casillas).
-   Para moverla, JavaScript solo tendrá que cambiar esas dos variables (tarea 4). */
+/* ---------- 10. Personajes, bolas y efectos (pixel art) ---------- */
+/* Todo lo que se mueve por el mapa es un .sprite: mide una casilla y se coloca con transform.
+   --x y --y son su centro en casillas y --angulo, hacia dónde mira.
+   JavaScript solo cambia esas variables y el CSS hace el resto. */
 
-.ficha {
+.sprite {
+  --pixel: calc(var(--casilla) / 16); /* cada píxel del dibujo mide 1/16 de casilla */
   position: absolute;
   top: 0;
   left: 0;
   width: var(--casilla);
   height: var(--casilla);
-  transform: translate(calc(var(--x) * var(--casilla)), calc(var(--y) * var(--casilla)));
+  transform:
+    translate(calc((var(--x, 0) - 0.5) * var(--casilla)), calc((var(--y, 0) - 0.5) * var(--casilla)))
+    rotate(var(--angulo, 0rad));
+  pointer-events: none;
 }
 
-.ficha::before {
+/* El dibujo es un cuadradito de un píxel cuyas sombras (box-shadow) pintan el sprite.
+   Las sombras vienen medidas en em y font-size hace que 1em sea un píxel.
+   Se desplaza para que el centro del dibujo (--centro-x, --centro-y) caiga en el centro del sprite,
+   y transform-origin hace que los giros y escalados también partan de ese centro. */
+.sprite::before {
   content: "";
   position: absolute;
-  inset: 16%;
-  border: 3px solid var(--color-ficha);
-  border-radius: 50%;
-  background-color: rgb(0 0 0 / 0.55);
-  box-shadow: 0 0 10px var(--color-ficha), inset 0 0 8px var(--color-ficha);
+  font-size: var(--pixel);
+  left: calc(50% - var(--centro-x) * 1em);
+  top: calc(50% - var(--centro-y) * 1em);
+  width: 1em;
+  height: 1em;
+  box-shadow: var(--sprite);
+  transform-origin: calc(var(--centro-x) * 1em) calc(var(--centro-y) * 1em);
+}
+
+/* --- Personajes --- */
+
+.ficha {
+  --centro-x: 8;
+  --centro-y: 8;
+  will-change: transform;
 }
 
 .ficha.jugador {
-  --color-ficha: var(--color-verde);
+  --sprite: var(--sprite-duende);
+  --sprite-paso1: var(--sprite-duende-paso1);
+  --sprite-paso2: var(--sprite-duende-paso2);
+  z-index: 3;
+  filter: drop-shadow(0 0 3px rgb(57 255 136 / 0.8));
 }
 
 .ficha.vigilante {
-  --color-ficha: var(--color-rojo);
+  --sprite: var(--sprite-vigilante);
+  --sprite-paso1: var(--sprite-vigilante-paso1);
+  --sprite-paso2: var(--sprite-vigilante-paso2);
+  z-index: 2;
+  filter: drop-shadow(0 0 3px rgb(255 51 85 / 0.7));
+}
+
+/* Al andar se alternan dos dibujos con los pies en distinto sitio, como en los juegos de pixel art */
+.ficha.andando::before {
+  animation: andar 0.32s steps(1) infinite;
+}
+
+/* Disparo: el duende retrocede un poco y sale un fogonazo de nieve por la boca del lanzador */
+.ficha.jugador.disparando::before {
+  animation: retroceso 0.15s ease-out;
+}
+
+.ficha.jugador::after {
+  content: "";
+  position: absolute;
+  font-size: calc(var(--pixel) * 0.7);
+  left: calc(50% + var(--pixel) * 17 - 5.5em);
+  top: calc(50% - 5.5em);
+  width: 1em;
+  height: 1em;
+  box-shadow: var(--sprite-salpicadura);
+  transform-origin: 5.5em 5.5em;
+  opacity: 0;
+}
+
+.ficha.jugador.disparando::after {
+  animation: fogonazo 0.15s ease-out;
+}
+
+/* Recarga: destello cian cuando el lanzador recupera una bola */
+.ficha.jugador.recargando {
+  animation: destello-recarga 0.4s ease-out;
+}
+
+/* Fuera de combate: dibujo tumbado, cae de espaldas con un fogonazo blanco
+   y se queda en el suelo con unas estrellitas dando vueltas sobre la cabeza */
+.ficha.vigilante.ko {
+  --sprite: var(--sprite-vigilanteKo);
+  --centro-x: 12;
+  --centro-y: 9;
+  z-index: 0;
+  filter: drop-shadow(0 0 3px rgb(255 210 63 / 0.55));
+}
+
+.ficha.vigilante.ko::before {
+  animation: caer 0.45s ease-out both;
+}
+
+.ficha.vigilante.ko::after {
+  content: "";
+  position: absolute;
+  font-size: var(--pixel);
+  left: calc(50% - 16.5em);
+  top: calc(50% - 7.5em);
+  width: 1em;
+  height: 1em;
+  box-shadow: var(--sprite-estrellas);
+  transform-origin: 6.5em 6.5em;
+  animation: girar 1.2s linear infinite, aparecer 0.3s 0.35s both;
+}
+
+/* --- Bolas, salpicaduras y textos --- */
+
+.bola-nieve {
+  --sprite: var(--sprite-bola);
+  --centro-x: 3.5;
+  --centro-y: 3.5;
+  z-index: 1;
+  filter: drop-shadow(0 0 3px var(--color-cian));
+}
+
+.salpicadura {
+  --sprite: var(--sprite-salpicadura);
+  --centro-x: 5.5;
+  --centro-y: 5.5;
+  z-index: 4;
+}
+
+.salpicadura::before {
+  animation: salpicar 0.35s ease-out forwards;
+}
+
+.texto-flotante {
+  position: absolute;
+  left: calc(var(--x) * var(--casilla));
+  top: calc(var(--y) * var(--casilla));
+  z-index: 5;
+  font-size: calc(var(--casilla) * 0.7);
+  white-space: nowrap;
+  color: var(--color-dorado);
+  text-shadow: 0 0 6px var(--color-rosa), 2px 2px 0 #120e1a;
+  pointer-events: none;
+  animation: subir 0.9s ease-out forwards;
+}
+
+/* --- Mira en pixel art (sustituye al puntero dentro del mapa) --- */
+
+.mira {
+  --sprite: var(--sprite-mira);
+  --centro-x: 5.5;
+  --centro-y: 5.5;
+  z-index: 6;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px var(--color-rosa));
+  transition: opacity var(--duracion-rapida);
+}
+
+.mira.visible {
+  opacity: 1;
+  animation: latido-mira 0.8s ease-in-out infinite alternate;
 }
 
 
@@ -1371,5 +1537,128 @@ kbd {
   }
   to {
     box-shadow: 0 0 20px #e0a8ff;
+  }
+}
+
+/* Dos fotogramas de los pies al andar */
+@keyframes andar {
+  0% {
+    box-shadow: var(--sprite-paso1);
+  }
+  50% {
+    box-shadow: var(--sprite-paso2);
+  }
+}
+
+/* El brillo de la mira crece y decrece */
+@keyframes latido-mira {
+  to {
+    filter: drop-shadow(0 0 9px var(--color-rosa));
+  }
+}
+
+/* Retroceso del lanzador: el dibujo se va hacia atrás (en su propio giro, atrás es -x) */
+@keyframes retroceso {
+  30% {
+    transform: translateX(-1.5em);
+  }
+}
+
+/* Fogonazo de nieve en la boca del lanzador */
+@keyframes fogonazo {
+  from {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+/* Destello del duende al recuperar una bola */
+@keyframes destello-recarga {
+  40% {
+    filter: drop-shadow(0 0 3px rgb(57 255 136 / 0.8)) drop-shadow(0 0 12px var(--color-cian)) brightness(1.4);
+  }
+}
+
+/* El vigilante sale despedido hacia atrás con un fogonazo blanco y se queda tumbado */
+@keyframes caer {
+  0% {
+    transform: translateX(0) scale(1.25);
+    filter: brightness(3);
+  }
+  35% {
+    transform: translateX(-5em) scale(1.05);
+    filter: brightness(1.6);
+  }
+  100% {
+    transform: translateX(-4em) scale(1);
+    filter: none;
+  }
+}
+
+/* Algo que aparece poco a poco (las estrellitas del KO) */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* La nieve de la bola se esparce y se desvanece */
+@keyframes salpicar {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+/* Texto que sube, crece un poco y se desvanece (¡KO!) */
+@keyframes subir {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -110%) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -230%) scale(1);
+  }
+}
+
+/* Temblor de pantalla */
+@keyframes temblor {
+  20% {
+    transform: translate(-4px, 3px);
+  }
+  40% {
+    transform: translate(4px, -3px);
+  }
+  60% {
+    transform: translate(-3px, -2px);
+  }
+  80% {
+    transform: translate(3px, 2px);
+  }
+}
+
+/* Marcador sin bolas: tiembla de lado a lado */
+@keyframes sin-municion {
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
   }
 }
