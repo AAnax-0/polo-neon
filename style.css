@@ -126,11 +126,6 @@ body {
   transform: scale(1);
 }
 
-/* Los avisos de la partida (¡Pillado!, Planta superada) empiezan ocultos */
-.aviso {
-  display: none;
-}
-
 
 /* ---------- 5. Botones y teclas ---------- */
 
@@ -201,9 +196,16 @@ kbd {
   font-size: clamp(2.6rem, 8vw, 5.5rem);
   font-weight: 400;
   line-height: 1.1;
+  word-spacing: 0.25em; /* el espacio de Monoton es muy estrecho (0,11 em) y las palabras se juntaban */
   color: #ffe6fa;
   text-shadow: var(--brillo-rosa);
   animation: parpadeo-neon 5s linear infinite;
+}
+
+/* La fuente Monoton dibuja la «¡» igual que la «!», así que la ponemos boca abajo */
+.abre-exclamacion {
+  display: inline-block;
+  transform: scaleY(-1);
 }
 
 .subtitulo {
@@ -310,9 +312,27 @@ kbd {
 }
 
 .vidas {
-  letter-spacing: 0.15em;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* Corazones del marcador: al perder una vida, el corazón salta, se apaga y se queda gris */
+.corazon {
+  display: inline-block;
   color: var(--color-rojo);
   text-shadow: 0 0 8px var(--color-rojo);
+  transition:
+    color var(--duracion-pantalla),
+    text-shadow var(--duracion-pantalla),
+    transform var(--duracion-pantalla);
+}
+
+.corazon.perdida {
+  color: rgb(255 255 255 / 0.18);
+  text-shadow: none;
+  transform: scale(0.8);
+  animation: perder-vida 0.7s ease-out;
 }
 
 .bolas {
@@ -370,6 +390,65 @@ kbd {
 /* Temblor de pantalla al dejar a un vigilante fuera de combate */
 .zona-juego.temblor {
   animation: temblor 0.25s linear;
+}
+
+/* Con la partida detenida (pillado o planta superada) se esconde la mira */
+.zona-juego.detenida .mira {
+  visibility: hidden;
+}
+
+/* Avisos de la partida (¡Pillado!, Planta superada): tapan el mapa con un fondo oscuro.
+   Aparecen con una transición de opacidad que espera 0,6 s para que antes se vea qué ha pasado. */
+.aviso {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.8rem;
+  text-align: center;
+  background-color: rgb(11 6 20 / 0.75);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0.35s;
+  cursor: default;
+}
+
+.aviso.visible {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0.6s;
+}
+
+.aviso h2 {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: min(4.6rem, calc(var(--casilla) * 2)); /* crece con el mapa, como mucho 4,6rem */
+  font-weight: 400;
+  line-height: 1.1;
+  word-spacing: 0.25em;
+}
+
+/* El título entra de golpe: crece y se pasa un poco de tamaño gracias a la curva cubic-bezier */
+.aviso.visible h2 {
+  animation: entrar-aviso 0.5s 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.aviso p {
+  margin: 0;
+  font-size: 1.7rem;
+}
+
+.aviso-pillado h2 {
+  color: #ffe1e6;
+  text-shadow: 0 0 4px #fff, 0 0 12px var(--color-rojo), 0 0 32px var(--color-rojo);
+}
+
+.aviso-planta h2 {
+  color: #e3ffee;
+  text-shadow: 0 0 4px #fff, 0 0 12px var(--color-verde), 0 0 32px var(--color-verde);
 }
 
 /* Capa de los personajes, encima del mapa y de la decoración */
@@ -550,6 +629,7 @@ kbd {
 /* Salida: escaleras con un borde rojo mientras siga cerrada */
 .casilla.salida {
   background: repeating-linear-gradient(90deg, #e9e5f7 0 calc(25% - 3px), #6c6688 calc(25% - 3px) 25%);
+  transition: border-color 0.6s;
 }
 
 .casilla.salida:not(.con-arriba) {
@@ -571,6 +651,20 @@ kbd {
 /* En el hangar, la salida es la plataforma para subir al trineo */
 .mapa.hangar .casilla.salida {
   background: repeating-linear-gradient(45deg, var(--color-dorado) 0 6px, #3a2e00 6px 12px);
+}
+
+/* Con todos los vigilantes KO se abre: JavaScript pone .salida-abierta en la zona de juego,
+   el borde pasa de rojo a verde con la transición de arriba y encima late una capa verde */
+.salida-abierta .casilla.salida {
+  border-color: var(--color-verde);
+}
+
+.salida-abierta .casilla.salida::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-verde);
+  animation: salida-abierta 0.8s ease-in-out infinite alternate;
 }
 
 /* --- Muros y ventanas --- */
@@ -744,6 +838,12 @@ kbd {
   inset: 25% 12%;
   background: rgb(255 210 63 / 0.55);
   clip-path: polygon(0 35%, 60% 35%, 60% 5%, 100% 50%, 60% 95%, 60% 65%, 0 65%);
+}
+
+/* Cuando se abre la salida, las flechas se encienden y empujan hacia delante */
+.salida-abierta .pieza.flecha::before {
+  background: var(--color-verde);
+  animation: flecha-encendida 0.6s ease-in-out infinite alternate;
 }
 
 /* Huellas de botas en la nieve */
@@ -1412,6 +1512,19 @@ kbd {
   animation: destello-recarga 0.4s ease-out;
 }
 
+/* ¡Pillado!: el duende se pone rojo y tiembla, y el vigilante se lanza a por él */
+.ficha.jugador.pillado {
+  filter: drop-shadow(0 0 3px var(--color-rojo)) drop-shadow(0 0 8px var(--color-rojo));
+}
+
+.ficha.jugador.pillado::before {
+  animation: atrapado 0.1s linear 6;
+}
+
+.ficha.vigilante.pillando::before {
+  animation: placaje 0.3s ease-out;
+}
+
 /* Fuera de combate: dibujo tumbado, cae de espaldas con un fogonazo blanco
    y se queda en el suelo con unas estrellitas dando vueltas sobre la cabeza */
 .ficha.vigilante.ko {
@@ -1499,6 +1612,13 @@ kbd {
   text-shadow: 0 0 6px var(--color-rosa), 2px 2px 0 #120e1a;
   pointer-events: none;
   animation: subir 0.9s ease-out forwards;
+}
+
+/* Mensajes importantes, como «¡Salida abierta!»: en verde y durante más tiempo */
+.texto-flotante.largo {
+  color: var(--color-verde);
+  text-shadow: 0 0 8px var(--color-verde), 2px 2px 0 #120e1a;
+  animation-duration: 2.2s;
 }
 
 /* --- Mira en pixel art (sustituye al puntero dentro del mapa) --- */
@@ -1706,6 +1826,72 @@ kbd {
   100% {
     transform: translateY(-3em) scale(1);
     opacity: 0;
+  }
+}
+
+/* Corazón que se pierde: salta, se pone blanco y se encoge */
+@keyframes perder-vida {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.8) rotate(-20deg);
+    color: #fff;
+    text-shadow: 0 0 14px var(--color-rojo);
+  }
+  100% {
+    transform: scale(0.8);
+  }
+}
+
+/* Título de los avisos: de pequeño y transparente a su tamaño */
+@keyframes entrar-aviso {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Capa verde de la salida abierta: se enciende y se apaga sin parar */
+@keyframes salida-abierta {
+  from {
+    opacity: 0.08;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+/* Flechas del suelo cuando se abre la salida */
+@keyframes flecha-encendida {
+  from {
+    transform: translateX(-12%);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateX(12%);
+    opacity: 1;
+  }
+}
+
+/* El duende atrapado tiembla de un lado a otro */
+@keyframes atrapado {
+  25% {
+    transform: translateX(-1.5em) rotate(-10deg);
+  }
+  75% {
+    transform: translateX(1.5em) rotate(10deg);
+  }
+}
+
+/* El vigilante se lanza hacia delante (las unidades em son píxeles del sprite) */
+@keyframes placaje {
+  40% {
+    transform: translateX(4em) scale(1.1);
   }
 }
 

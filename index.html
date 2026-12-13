@@ -48,7 +48,11 @@
     <section id="pantalla-juego" class="pantalla pantalla-juego" aria-label="Partida en curso">
       <header class="marcador">
         <p>Planta <span id="planta-actual">1</span>/3</p>
-        <p>Vidas <span id="vidas" class="vidas">♥♥♥</span></p>
+        <p class="vidas">Vidas
+          <span class="corazon">♥</span>
+          <span class="corazon">♥</span>
+          <span class="corazon">♥</span>
+        </p>
         <p class="bolas">Bolas
           <span class="bola"></span>
           <span class="bola"></span>
@@ -65,14 +69,14 @@
         <div id="entidades" class="entidades"></div>
         <div id="mira" class="sprite mira" aria-hidden="true"></div>
 
-        <section id="aviso-pillado" class="aviso" aria-labelledby="titulo-pillado">
-          <h2 id="titulo-pillado">¡Pillado!</h2>
-          <p>Te quedan <span id="vidas-restantes">2</span> vidas</p>
-          <p>Pulsa <kbd>R</kbd> para reintentar</p>
+        <section id="aviso-pillado" class="aviso aviso-pillado" aria-labelledby="titulo-pillado">
+          <h2 id="titulo-pillado"><span class="abre-exclamacion">¡</span>Pillado!</h2>
+          <p id="vidas-restantes">Te quedan 2 vidas</p>
+          <p id="pista-reintentar">Pulsa <kbd>R</kbd> para reintentar</p>
         </section>
 
-        <section id="aviso-planta" class="aviso" aria-labelledby="titulo-planta">
-          <h2 id="titulo-planta">¡Planta superada!</h2>
+        <section id="aviso-planta" class="aviso aviso-planta" aria-labelledby="titulo-planta">
+          <h2 id="titulo-planta"><span class="abre-exclamacion">¡</span>Planta superada!</h2>
           <p>Puntos de la planta: <span id="puntos-planta">0</span></p>
           <button id="boton-siguiente" class="boton" type="button">Siguiente planta</button>
         </section>
@@ -85,9 +89,9 @@
 
     <!-- ===================== PANTALLA DE VICTORIA ===================== -->
     <section id="pantalla-victoria" class="pantalla" aria-labelledby="titulo-victoria">
-      <h2 id="titulo-victoria" class="titulo-neon">¡Has escapado!</h2>
+      <h2 id="titulo-victoria" class="titulo-neon"><span class="abre-exclamacion">¡</span>Has escapado!</h2>
       <p>Puntuación final: <strong id="puntos-victoria">0</strong></p>
-      <p id="nuevo-record" class="nuevo-record">¡Nuevo récord!</p>
+      <p id="nuevo-record" class="nuevo-record" hidden>¡Nuevo récord!</p>
       <button id="boton-repetir-victoria" class="boton" type="button">Jugar otra vez</button>
     </section>
 

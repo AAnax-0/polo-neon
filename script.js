@@ -14,8 +14,9 @@
    10. Jugador
    11. Bolas de nieve, impactos y animaciones
    12. Vigilantes: patrulla, linterna y persecución
-   13. Bucle principal
-   14. Arranque
+   13. Vidas, salida y paso de planta
+   14. Bucle principal
+   15. Arranque
    ========================================================== */
 
 'use strict';
@@ -444,6 +445,7 @@ function prepararSprites() {
 
 /* ---------- 3. Configuración ---------- */
 
+const VIDAS = 3;               // vidas para toda la partida
 const VELOCIDAD_JUGADOR = 4.5; // casillas por segundo
 const RADIO_JUGADOR = 0.28;    // medio lado de la caja de choque del duende, en casillas
 const SUELOS_SOLIDOS = ['exterior', 'muro', 'ventana'];
@@ -464,7 +466,7 @@ const ANGULO_VISION = 0.61;         // media apertura de la luz, en radianes (un
 const RAYOS_LUZ = 16;               // en cuántos trozos se divide la luz para dibujarla
 const TIEMPO_REACCION = 0.4;        // segundos que tarda en salir corriendo cuando te ve
 const TIEMPO_OLVIDO = 0.5;          // segundos sin verte que aguanta antes de darte por perdido
-const DISTANCIA_ALCANCE = 0.7;      // a esta distancia ya tiene al duende encima (en la tarea 7 te pillará)
+const DISTANCIA_ALCANCE = 0.7;      // a esta distancia un vigilante que te persigue te pilla
 
 // Teclas de cada dirección. event.code indica la tecla física, así que no depende del idioma del teclado
 const TECLAS = {
@@ -487,13 +489,26 @@ const contadorBolas = document.querySelector('.bolas');
 const bolasMarcador = document.querySelectorAll('.bola');
 const mira = document.getElementById('mira');
 const textoPlanta = document.getElementById('planta-actual');
+const corazones = document.querySelectorAll('.corazon');
+const avisoPillado = document.getElementById('aviso-pillado');
+const textoVidasRestantes = document.getElementById('vidas-restantes');
+const pistaReintentar = document.getElementById('pista-reintentar');
+const avisoPlanta = document.getElementById('aviso-planta');
+const botonSiguiente = document.getElementById('boton-siguiente');
 const botonJugar = document.getElementById('boton-jugar');
+const botonesRepetir = document.querySelectorAll('#boton-repetir-victoria, #boton-repetir-derrota');
 
 
 /* ---------- 5. Estado de la partida ---------- */
 
 const partida = {
   enMarcha: false,
+  planta: 0,       // posición de la planta actual en PLANTAS (0, 1 o 2)
+  vidas: VIDAS,    // vidas que quedan para toda la partida
+  pillado: false,  // true mientras se ve el aviso «¡Pillado!»: entonces la R reintenta la planta
+  salida: null,    // { x, y }: centro de la salida, para escribir mensajes encima
+  salidaAbierta: false,
+  esperaAvisoSalida: 0, // segundos que faltan para poder repetir el «Faltan N vigilantes»
   columnas: 0,
   solidas: [],   // solidas[fila][columna] vale true si en esa casilla no se puede entrar
   jugador: null, // { x, y, angulo, ficha }: x e y son el centro del duende, en casillas
@@ -585,6 +600,23 @@ function calcularSolidas(planta) {
     }
   }
   return solidas;
+}
+
+// Centro de la salida: la media de las posiciones de sus casillas
+function buscarSalida(planta) {
+  let sumaX = 0;
+  let sumaY = 0;
+  let casillas = 0;
+  for (let fila = 0; fila < planta.suelo.length; fila++) {
+    for (let columna = 0; columna < planta.suelo[fila].length; columna++) {
+      if (SUELOS[planta.suelo[fila][columna]] === 'salida') {
+        sumaX += columna + 0.5;
+        sumaY += fila + 0.5;
+        casillas++;
+      }
+    }
+  }
+  return { x: sumaX / casillas, y: sumaY / casillas };
 }
 
 function dibujarSuelo(planta) {
@@ -767,6 +799,7 @@ function dibujarMapa(planta) {
   capaMapa.className = 'mapa ' + planta.tema; // cada planta tiene sus propios colores
   partida.columnas = planta.suelo[0].length;
   partida.solidas = calcularSolidas(planta);
+  partida.salida = buscarSalida(planta);
   partida.vigilantes = [];
   partida.proyectiles = [];
 
@@ -790,6 +823,11 @@ document.addEventListener('keydown', (evento) => {
   // Durante la partida, las flechas no deben mover la página
   if (partida.enMarcha && TECLAS_DEL_JUEGO.includes(evento.code)) {
     evento.preventDefault();
+  }
+  // Tras un «¡Pillado!», la R vuelve a empezar la planta.
+  // evento.repeat es true si la tecla se ha quedado pulsada: así solo cuenta la primera pulsación
+  if (evento.code === 'KeyR' && partida.pillado && !evento.repeat) {
+    reintentarPlanta();
   }
 });
 
@@ -927,8 +965,9 @@ function crearEfecto(clase, x, y) {
   return efecto;
 }
 
-function mostrarTexto(texto, x, y) {
-  crearEfecto('texto-flotante', x, y).textContent = texto;
+// «extra» es una clase opcional para cambiar el estilo (por ejemplo, 'largo')
+function mostrarTexto(texto, x, y, extra = '') {
+  crearEfecto(`texto-flotante ${extra}`, x, y).textContent = texto;
 }
 
 function disparar() {
@@ -986,6 +1025,9 @@ function dejarKO(vigilante, bola) {
   vigilante.ficha.classList.add('ko');
   mostrarTexto('¡KO!', vigilante.x, vigilante.y - 0.6);
   animarUnaVez(zonaJuego, 'temblor');
+  if (quedanVigilantes() === 0) {
+    abrirSalida();
+  }
 }
 
 function quitarBola(bola) {
@@ -1092,6 +1134,10 @@ function puedeVerAlJugador(vigilante) {
   const distancia = Math.hypot(x - vigilante.x, y - vigilante.y);
   const angulo = Math.atan2(y - vigilante.y, x - vigilante.x);
   const persiguiendo = vigilante.estado === 'persecucion';
+  // Si estás pegado a él, te nota aunque estés a su espalda
+  if (distancia < DISTANCIA_ALCANCE) {
+    return true;
+  }
   if (distancia > (persiguiendo ? ALCANCE_VISION * 2 : ALCANCE_VISION)) {
     return false;
   }
@@ -1229,16 +1275,123 @@ function actualizarVigilantes(dt) {
       patrullar(vigilante, dt);
     }
     dibujarVigilante(vigilante);
+
+    // Si te persigue, ya ha reaccionado y te tiene al alcance, te pilla
+    const distancia = Math.hypot(partida.jugador.x - vigilante.x, partida.jugador.y - vigilante.y);
+    if (vigilante.estado === 'persecucion' && vigilante.reaccion <= 0 && distancia <= DISTANCIA_ALCANCE + 0.02) {
+      pillar(vigilante);
+      return; // la partida se detiene: los demás vigilantes ya no se mueven
+    }
   }
 }
 
 
-/* ---------- 13. Bucle principal ---------- */
+/* ---------- 13. Vidas, salida y paso de planta ---------- */
+
+// Corazones del marcador: los de las vidas perdidas se quedan apagados
+function dibujarVidas() {
+  corazones.forEach((corazon, i) => {
+    corazon.classList.toggle('perdida', i >= partida.vidas);
+  });
+}
+
+// Para el bucle, deja quietos a todos los personajes y esconde la mira
+function detenerPartida() {
+  partida.enMarcha = false;
+  capaEntidades.querySelectorAll('.andando').forEach((ficha) => ficha.classList.remove('andando'));
+  zonaJuego.classList.add('detenida');
+}
+
+// Un vigilante te ha alcanzado: pierdes una vida
+function pillar(vigilante) {
+  detenerPartida();
+  partida.vidas--;
+  dibujarVidas();
+  partida.jugador.ficha.classList.add('pillado');
+  animarUnaVez(vigilante.ficha, 'pillando');
+  animarUnaVez(zonaJuego, 'temblor');
+
+  if (partida.vidas > 0) {
+    textoVidasRestantes.textContent = partida.vidas === 1 ? 'Te queda 1 vida' : `Te quedan ${partida.vidas} vidas`;
+    pistaReintentar.hidden = false;
+    partida.pillado = true; // a partir de ahora, la R reintenta la planta
+  } else {
+    textoVidasRestantes.textContent = 'No te quedan vidas';
+    pistaReintentar.hidden = true;
+    setTimeout(() => terminarPartida(false), 2500); // da tiempo a leer el aviso
+  }
+  avisoPillado.classList.add('visible');
+}
+
+function quedanVigilantes() {
+  return partida.vigilantes.filter((vigilante) => !vigilante.ko).length;
+}
+
+// Con todos los vigilantes KO se abre la salida (el CSS la pasa de roja a verde)
+function abrirSalida() {
+  partida.salidaAbierta = true;
+  zonaJuego.classList.add('salida-abierta');
+  mostrarTexto('¡Salida abierta!', partida.jugador.x, partida.jugador.y - 1, 'largo');
+}
+
+// ¿Está el centro del duende encima de una casilla de salida?
+function enLaSalida() {
+  const { x, y } = partida.jugador;
+  const letra = PLANTAS[partida.planta].suelo[Math.floor(y)][Math.floor(x)];
+  return SUELOS[letra] === 'salida';
+}
+
+// Si pisas la salida abierta, superas la planta. Si sigue cerrada, te recuerda cuántos vigilantes
+// faltan (como mucho una vez cada 2 segundos, para no llenar la pantalla de mensajes)
+function comprobarSalida(dt) {
+  partida.esperaAvisoSalida = Math.max(0, partida.esperaAvisoSalida - dt);
+  if (!partida.enMarcha || !enLaSalida()) {
+    return;
+  }
+  if (partida.salidaAbierta) {
+    superarPlanta();
+  } else if (partida.esperaAvisoSalida === 0) {
+    const quedan = quedanVigilantes();
+    mostrarTexto(quedan === 1 ? 'Falta 1 vigilante' : `Faltan ${quedan} vigilantes`, partida.salida.x, partida.salida.y - 1);
+    partida.esperaAvisoSalida = 2;
+  }
+}
+
+function superarPlanta() {
+  detenerPartida();
+  const esLaUltima = partida.planta === PLANTAS.length - 1;
+  botonSiguiente.textContent = esLaUltima ? 'Subir al trineo' : 'Siguiente planta';
+  avisoPlanta.classList.add('visible');
+}
+
+// Botón del aviso: pasa a la siguiente planta o, después de la última, a la pantalla de victoria
+function continuar() {
+  if (!avisoPlanta.classList.contains('visible')) {
+    return; // si el aviso ya no está (por ejemplo, con un doble clic), no hacemos nada
+  }
+  botonSiguiente.blur(); // así un Espacio o un Intro no lo vuelve a pulsar sin querer
+  if (partida.planta < PLANTAS.length - 1) {
+    empezarPlanta(partida.planta + 1);
+  } else {
+    terminarPartida(true);
+  }
+}
+
+// Pantallas finales, de momento sencillas: en la tarea 9 llevarán los puntos y el récord
+// y en la 10 la huida en trineo
+function terminarPartida(victoria) {
+  partida.enMarcha = false;
+  mostrarPantalla(victoria ? 'pantalla-victoria' : 'pantalla-derrota');
+}
+
+
+/* ---------- 14. Bucle principal ---------- */
 /* requestAnimationFrame llama a fotograma() antes de cada fotograma (unas 60 veces por segundo).
    dt son los segundos desde el fotograma anterior: al multiplicar la velocidad por dt,
    el duende va igual de rápido en un ordenador lento que en uno rápido. */
 
 let instanteAnterior = 0;
+let idFotograma = 0; // número que devuelve requestAnimationFrame: sirve para cancelar el fotograma pedido
 
 function fotograma(instante) {
   if (!partida.enMarcha) {
@@ -1255,18 +1408,25 @@ function fotograma(instante) {
   moverBolas(dt);
   dibujarMarcadorBolas();
   actualizarVigilantes(dt);
+  comprobarSalida(dt);
 
-  requestAnimationFrame(fotograma);
+  // Si te han pillado o has superado la planta, ya no pedimos más fotogramas
+  if (partida.enMarcha) {
+    idFotograma = requestAnimationFrame(fotograma);
+  }
 }
 
+// Antes de arrancar cancelamos el fotograma que hubiera pedido: así nunca hay dos bucles a la vez
+// (con un doble clic en «Jugar» se arrancaban dos y el juego hacía todo el trabajo dos veces)
 function arrancarBucle() {
+  cancelAnimationFrame(idFotograma);
   partida.enMarcha = true;
   instanteAnterior = performance.now();
-  requestAnimationFrame(fotograma);
+  idFotograma = requestAnimationFrame(fotograma);
 }
 
 
-/* ---------- 14. Arranque ---------- */
+/* ---------- 15. Arranque ---------- */
 
 // Para probar una planta concreta, abre la página con ?planta=2 o ?planta=3 al final de la dirección
 function plantaElegida() {
@@ -1274,17 +1434,36 @@ function plantaElegida() {
   return numero >= 1 && numero <= PLANTAS.length ? numero - 1 : 0;
 }
 
-function empezarPartida() {
-  const indice = plantaElegida();
+// Prepara una planta desde cero y pone el bucle en marcha.
+// Sirve para empezar, para reintentar después de un «¡Pillado!» y para pasar a la siguiente.
+function empezarPlanta(indice) {
+  partida.planta = indice;
   textoPlanta.textContent = indice + 1;
   dibujarMapa(PLANTAS[indice]);
   partida.bolas = MAX_BOLAS;
   partida.recarga = 0;
+  partida.esperaDisparo = 0;
+  partida.pillado = false;
+  partida.salidaAbierta = false;
+  partida.esperaAvisoSalida = 0;
+  zonaJuego.classList.remove('detenida', 'salida-abierta');
+  avisoPillado.classList.remove('visible');
+  avisoPlanta.classList.remove('visible');
+  arrancarBucle();
+}
+
+function reintentarPlanta() {
+  empezarPlanta(partida.planta);
+}
+
+function empezarPartida() {
+  partida.vidas = VIDAS;
+  dibujarVidas();
+  mostrarPantalla('pantalla-juego');
+  empezarPlanta(plantaElegida());
   // Hasta que se mueva el ratón, el duende mira hacia la derecha
   raton.x = partida.jugador.x + 1;
   raton.y = partida.jugador.y;
-  mostrarPantalla('pantalla-juego');
-  arrancarBucle();
 }
 
 prepararSprites();
@@ -1292,3 +1471,5 @@ prepararSprites();
 capaEntidades.style.setProperty('--alcance', ALCANCE_VISION);
 capaEntidades.style.setProperty('--apertura', Math.tan(ANGULO_VISION));
 botonJugar.addEventListener('click', empezarPartida);
+botonSiguiente.addEventListener('click', continuar);
+botonesRepetir.forEach((boton) => boton.addEventListener('click', empezarPartida));
