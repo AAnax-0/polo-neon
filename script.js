@@ -13,8 +13,9 @@
    9. Controles: teclado y ratón
    10. Jugador
    11. Bolas de nieve, impactos y animaciones
-   12. Bucle principal
-   13. Arranque
+   12. Vigilantes: patrulla, linterna y persecución
+   13. Bucle principal
+   14. Arranque
    ========================================================== */
 
 'use strict';
@@ -248,7 +249,7 @@ const PALETA = {
   'U': '#1c2150', // uniforme oscuro
   'W': '#b9c8e2', // blanco en sombra
   'X': '#8e1328', // gorra en sombra
-  'c': '#8fe9ff', // cian del lanzador
+  'c': '#8fe9ff', // cian
   'f': '#b4bacf', // metal
   'g': '#43d673', // verde del gorro
   'k': '#120e1a', // contorno
@@ -363,6 +364,38 @@ const SPRITES = {
     '.............',
     '.............',
   ],
+  // «!» cuando un vigilante te ve
+  alarma: [
+    '..kk..',
+    '.kyyk.',
+    '.kywk.',
+    '.kywk.',
+    '.kywk.',
+    '.kyyk.',
+    '.kyyk.',
+    '.kyyk.',
+    '..kk..',
+    '..kk..',
+    '.kyyk.',
+    '.kyyk.',
+    '..kk..',
+  ],
+  // «?» cuando un vigilante te pierde de vista
+  duda: [
+    '...kkk...',
+    '..kccck..',
+    '.kcckcck.',
+    '..kk.kck.',
+    '....kcck.',
+    '...kcck..',
+    '...kck...',
+    '...kck...',
+    '....k....',
+    '....k....',
+    '...kck...',
+    '...kck...',
+    '....k....',
+  ],
   // mira del ratón
   mira: [
     '.....k.....',
@@ -422,6 +455,17 @@ const VELOCIDAD_BOLA = 12;      // casillas por segundo
 const ALCANCE_BOLA = 16;        // casillas que recorre como mucho
 const RADIO_VIGILANTE = 0.4;    // distancia a la que una bola le da a un vigilante
 
+const VELOCIDAD_PATRULLA = 1.6;     // casillas por segundo
+const VELOCIDAD_PERSECUCION = 3.6;  // casillas por segundo (el duende va a 4,5: se les puede escapar)
+const VELOCIDAD_GIRO = 5;           // radianes por segundo
+const RADIO_CUERPO = 0.3;           // caja de choque de los vigilantes, en casillas
+const ALCANCE_VISION = 5;           // hasta dónde llega la luz de la linterna, en casillas
+const ANGULO_VISION = 0.61;         // media apertura de la luz, en radianes (unos 35°)
+const RAYOS_LUZ = 16;               // en cuántos trozos se divide la luz para dibujarla
+const TIEMPO_REACCION = 0.4;        // segundos que tarda en salir corriendo cuando te ve
+const TIEMPO_OLVIDO = 0.5;          // segundos sin verte que aguanta antes de darte por perdido
+const DISTANCIA_ALCANCE = 0.7;      // a esta distancia ya tiene al duende encima (en la tarea 7 te pillará)
+
 // Teclas de cada dirección. event.code indica la tecla física, así que no depende del idioma del teclado
 const TECLAS = {
   arriba: ['KeyW', 'ArrowUp'],
@@ -453,7 +497,7 @@ const partida = {
   columnas: 0,
   solidas: [],   // solidas[fila][columna] vale true si en esa casilla no se puede entrar
   jugador: null, // { x, y, angulo, ficha }: x e y son el centro del duende, en casillas
-  vigilantes: [], // { x, y, angulo, ko, ficha }
+  vigilantes: [], // { x, y, angulo, ko, ficha, estado, ruta, destino, espera… } (ver crearVigilante)
   proyectiles: [], // bolas de nieve en vuelo: { x, y, dx, dy, recorrido, elemento }
   bolas: MAX_BOLAS, // bolas que quedan en el lanzador
   recarga: 0,      // segundos acumulados para la siguiente bola
@@ -599,6 +643,77 @@ function crearFicha(tipo, fila, columna) {
   return ficha;
 }
 
+// Cuántas casillas libres hay en línea recta en una dirección (como mucho 5)
+function medirPasillo(fila, columna, df, dc) {
+  let pasos = 0;
+  while (pasos < 5 && !esSolida(fila + df * (pasos + 1), columna + dc * (pasos + 1))) {
+    pasos++;
+  }
+  return pasos;
+}
+
+// Ruta de patrulla: ida y vuelta por la dirección (horizontal o vertical) donde haya más sitio.
+// Si no hay sitio para andar, devuelve null y el vigilante vigila sin moverse.
+function crearRuta(fila, columna) {
+  const izquierda = medirPasillo(fila, columna, 0, -1);
+  const derecha = medirPasillo(fila, columna, 0, 1);
+  const arriba = medirPasillo(fila, columna, -1, 0);
+  const abajo = medirPasillo(fila, columna, 1, 0);
+  const x = columna + 0.5;
+  const y = fila + 0.5;
+  if (Math.max(izquierda + derecha, arriba + abajo) < 2) {
+    return null;
+  }
+  if (izquierda + derecha >= arriba + abajo) {
+    return { a: { x: x - izquierda, y }, b: { x: x + derecha, y } };
+  }
+  return { a: { x, y: y - arriba }, b: { x, y: y + abajo } };
+}
+
+// Ángulo del pasillo más largo que sale de una casilla (hacia ahí mira un vigilante sin ruta)
+function direccionMasLibre(fila, columna) {
+  const direcciones = [
+    { angulo: 0, casillas: medirPasillo(fila, columna, 0, 1) },
+    { angulo: Math.PI / 2, casillas: medirPasillo(fila, columna, 1, 0) },
+    { angulo: Math.PI, casillas: medirPasillo(fila, columna, 0, -1) },
+    { angulo: -Math.PI / 2, casillas: medirPasillo(fila, columna, -1, 0) },
+  ];
+  direcciones.sort((a, b) => b.casillas - a.casillas);
+  return direcciones[0].angulo;
+}
+
+function crearVigilante(fila, columna, numero) {
+  const x = columna + 0.5;
+  const y = fila + 0.5;
+  const ruta = crearRuta(fila, columna);
+  // Para que no vayan todos a la vez como robots, los vigilantes pares empiezan yendo hacia
+  // un extremo de su ruta y los impares hacia el otro
+  const destino = numero % 2 === 0 ? 'b' : 'a';
+  // Empieza mirando hacia su destino o, si no tiene ruta, hacia donde haya más sitio
+  const angulo = ruta ? Math.atan2(ruta[destino].y - y, ruta[destino].x - x) : direccionMasLibre(fila, columna);
+  const ficha = crearFicha('vigilante', fila, columna);
+  ficha.style.setProperty('--angulo', angulo + 'rad');
+  return {
+    x,
+    y,
+    angulo,
+    ficha,
+    ko: false,
+    estado: 'patrulla',   // 'patrulla', 'persecucion' o 'busqueda'
+    ruta,                 // null si vigila sin moverse
+    destino,              // extremo de la ruta hacia el que camina ('a' o 'b')
+    espera: (numero % 3) * 0.5, // segundos parado (al empezar, 0, 0,5 o 1 para no ir sincronizados)
+    anguloBase: angulo,   // hacia dónde vigila cuando no tiene ruta
+    mirada: 0,            // 0 al frente, 1 a un lado, 2 al frente, 3 al otro lado
+    reaccion: 0,          // segundos que le quedan para salir corriendo después de verte
+    ultimaVista: null,    // dónde vio al duende por última vez
+    tiempoSinVerte: 0,    // segundos que lleva persiguiéndote sin verte
+    atascado: 0,          // segundos que lleva sin poder avanzar
+    aviso: null,          // el «!» o el «?» que tiene encima
+    forma: '',            // forma de la luz en el último fotograma
+  };
+}
+
 function dibujarAlfombras(planta) {
   for (const alfombra of planta.alfombras) {
     const elemento = document.createElement('div');
@@ -623,12 +738,7 @@ function dibujarObjetos(planta) {
         continue;
       }
       if (tipo === 'vigilante') {
-        // De momento cada vigilante mira hacia un lado; en la tarea 6 patrullarán
-        const ficha = crearFicha(tipo, fila, columna);
-        const angulos = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
-        const angulo = angulos[(fila + columna) % 4];
-        ficha.style.setProperty('--angulo', angulo + 'rad');
-        partida.vigilantes.push({ x: columna + 0.5, y: fila + 0.5, angulo, ko: false, ficha });
+        partida.vigilantes.push(crearVigilante(fila, columna, partida.vigilantes.length));
         continue;
       }
 
@@ -872,6 +982,7 @@ function dejarKO(vigilante, bola) {
   // Se gira hacia el lado del que venía la bola y el CSS lo hace caer de espaldas
   vigilante.angulo = Math.atan2(-bola.dy, -bola.dx);
   vigilante.ficha.style.setProperty('--angulo', vigilante.angulo + 'rad');
+  vigilante.ficha.classList.remove('andando', 'alerta');
   vigilante.ficha.classList.add('ko');
   mostrarTexto('¡KO!', vigilante.x, vigilante.y - 0.6);
   animarUnaVez(zonaJuego, 'temblor');
@@ -910,7 +1021,219 @@ function moverBolas(dt) {
 }
 
 
-/* ---------- 12. Bucle principal ---------- */
+/* ---------- 12. Vigilantes: patrulla, linterna y persecución ---------- */
+
+// Diferencia entre dos ángulos, siempre entre -π y π.
+// Sin esto, para ir de 170° a -170° daría la vuelta larga (340°) en vez de girar 20°.
+function diferenciaAngulos(a, b) {
+  const diferencia = a - b;
+  return Math.atan2(Math.sin(diferencia), Math.cos(diferencia));
+}
+
+// Gira poco a poco hacia un ángulo, como mucho «velocidad» radianes por segundo
+function girarHacia(vigilante, objetivo, velocidad, dt) {
+  const diferencia = diferenciaAngulos(objetivo, vigilante.angulo);
+  const maximo = velocidad * dt;
+  vigilante.angulo += Math.max(-maximo, Math.min(maximo, diferencia));
+}
+
+// Camina hacia (x, y) sin atravesar nada, igual que el duende: cada eje por separado.
+// Devuelve true cuando está a «parada» casillas o menos (o si lleva un rato atascado).
+function caminarHacia(vigilante, x, y, velocidad, dt, parada = 0.05) {
+  const dx = x - vigilante.x;
+  const dy = y - vigilante.y;
+  const distancia = Math.hypot(dx, dy);
+  if (distancia <= parada + 0.01) {
+    vigilante.ficha.classList.remove('andando');
+    vigilante.atascado = 0;
+    return true;
+  }
+  const paso = Math.min(velocidad * dt, distancia - parada);
+  const antesX = vigilante.x;
+  const antesY = vigilante.y;
+  if (!chocaria(vigilante.x + (dx / distancia) * paso, vigilante.y, RADIO_CUERPO)) {
+    vigilante.x += (dx / distancia) * paso;
+  }
+  if (!chocaria(vigilante.x, vigilante.y + (dy / distancia) * paso, RADIO_CUERPO)) {
+    vigilante.y += (dy / distancia) * paso;
+  }
+  vigilante.ficha.classList.add('andando');
+
+  // Si casi no ha avanzado es que hay algo en medio: a los 0,8 segundos lo damos por llegado
+  const avance = Math.hypot(vigilante.x - antesX, vigilante.y - antesY);
+  vigilante.atascado = avance < paso / 5 ? vigilante.atascado + dt : 0;
+  if (vigilante.atascado > 0.8) {
+    vigilante.atascado = 0;
+    vigilante.ficha.classList.remove('andando');
+    return true;
+  }
+  return false;
+}
+
+// Avanza desde (x, y) en la dirección de un ángulo, a pasitos de 0,05 casillas, hasta chocar con algo sólido.
+// Devuelve la distancia que ha podido recorrer (como mucho, «maximo»).
+// La usan la luz (para saber dónde se corta) y la vista (para saber si hay algo en medio).
+function distanciaLibre(x, y, angulo, maximo) {
+  const dx = Math.cos(angulo);
+  const dy = Math.sin(angulo);
+  for (let distancia = 0; distancia < maximo; distancia += 0.05) {
+    if (esSolida(Math.floor(y + dy * distancia), Math.floor(x + dx * distancia))) {
+      return distancia;
+    }
+  }
+  return maximo;
+}
+
+// Ve al duende si está a su alcance, dentro de la luz y sin nada en medio.
+// Mientras lo persigue no hace falta que esté dentro de la luz y lo ve desde el doble de lejos:
+// para escaparte tienes que esconderte detrás de algo o alejarte mucho.
+function puedeVerAlJugador(vigilante) {
+  const { x, y } = partida.jugador;
+  const distancia = Math.hypot(x - vigilante.x, y - vigilante.y);
+  const angulo = Math.atan2(y - vigilante.y, x - vigilante.x);
+  const persiguiendo = vigilante.estado === 'persecucion';
+  if (distancia > (persiguiendo ? ALCANCE_VISION * 2 : ALCANCE_VISION)) {
+    return false;
+  }
+  if (!persiguiendo && Math.abs(diferenciaAngulos(angulo, vigilante.angulo)) > ANGULO_VISION) {
+    return false;
+  }
+  return distanciaLibre(vigilante.x, vigilante.y, angulo, distancia) >= distancia;
+}
+
+// Forma de la luz para el clip-path del CSS. Lanzamos RAYOS_LUZ + 1 rayos repartidos por el ángulo
+// de visión y cada uno se corta en la primera pared o mueble que encuentra.
+// Los puntos van en % de la caja de la luz, que en el CSS mide ALCANCE_VISION de largo.
+function formaDeLuz(vigilante) {
+  const alto = 2 * ALCANCE_VISION * Math.tan(ANGULO_VISION);
+  const puntos = ['0% 50%']; // el vértice está en el centro del vigilante
+  for (let i = 0; i <= RAYOS_LUZ; i++) {
+    const giro = -ANGULO_VISION + (2 * ANGULO_VISION * i) / RAYOS_LUZ;
+    const largo = distanciaLibre(vigilante.x, vigilante.y, vigilante.angulo + giro, ALCANCE_VISION);
+    const x = (largo * Math.cos(giro)) / ALCANCE_VISION;
+    const y = 0.5 + (largo * Math.sin(giro)) / alto;
+    puntos.push(`${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`);
+  }
+  return `polygon(${puntos.join(', ')})`;
+}
+
+// Saca un «!» o un «?» encima del vigilante (si aún tenía otro, lo quita)
+function avisar(vigilante, tipo) {
+  vigilante.aviso?.remove();
+  vigilante.aviso = crearEfecto('sprite ' + tipo, vigilante.x, vigilante.y - 0.9);
+}
+
+// Sin ruta: vigila sin moverse mirando al frente, a un lado, al frente y al otro lado
+function vigilar(vigilante, dt) {
+  vigilante.ficha.classList.remove('andando');
+  vigilante.espera += dt;
+  if (vigilante.espera > 1.5) {
+    vigilante.espera = 0;
+    vigilante.mirada = (vigilante.mirada + 1) % 4;
+  }
+  const giros = [0, Math.PI / 2, 0, -Math.PI / 2];
+  girarHacia(vigilante, vigilante.anguloBase + giros[vigilante.mirada], VELOCIDAD_GIRO / 2, dt);
+}
+
+// Patrulla: va y viene por su ruta y en cada extremo se para un segundo mientras se da la vuelta
+function patrullar(vigilante, dt) {
+  if (!vigilante.ruta) {
+    vigilar(vigilante, dt);
+    return;
+  }
+  const destino = vigilante.ruta[vigilante.destino];
+  girarHacia(vigilante, Math.atan2(destino.y - vigilante.y, destino.x - vigilante.x), VELOCIDAD_GIRO, dt);
+  if (vigilante.espera > 0) {
+    vigilante.espera -= dt;
+    return;
+  }
+  if (caminarHacia(vigilante, destino.x, destino.y, VELOCIDAD_PATRULLA, dt)) {
+    vigilante.destino = vigilante.destino === 'a' ? 'b' : 'a';
+    vigilante.espera = 1;
+  }
+}
+
+// Persecución: tras un instante de sorpresa corre hacia el último sitio donde te vio
+// (mientras te ve, ese sitio es justo donde estás)
+function perseguir(vigilante, dt) {
+  const { x, y } = vigilante.ultimaVista;
+  girarHacia(vigilante, Math.atan2(y - vigilante.y, x - vigilante.x), VELOCIDAD_GIRO * 2, dt);
+  if (vigilante.reaccion > 0) {
+    vigilante.reaccion -= dt;
+    vigilante.ficha.classList.remove('andando');
+    return;
+  }
+  caminarHacia(vigilante, x, y, VELOCIDAD_PERSECUCION, dt, DISTANCIA_ALCANCE);
+}
+
+// Búsqueda: va hasta donde te vio por última vez y se queda ahí vigilando hacia donde corrías
+function buscar(vigilante, dt) {
+  const { x, y } = vigilante.ultimaVista;
+  girarHacia(vigilante, Math.atan2(y - vigilante.y, x - vigilante.x), VELOCIDAD_GIRO * 2, dt);
+  if (caminarHacia(vigilante, x, y, VELOCIDAD_PATRULLA * 1.5, dt)) {
+    vigilante.estado = 'patrulla';
+    vigilante.ruta = null;
+    vigilante.anguloBase = vigilante.angulo;
+    vigilante.mirada = 1; // lo primero que hace es mirar a un lado
+    vigilante.espera = 0;
+  }
+}
+
+function dibujarVigilante(vigilante) {
+  const { ficha } = vigilante;
+  ficha.style.setProperty('--x', vigilante.x);
+  ficha.style.setProperty('--y', vigilante.y);
+  ficha.style.setProperty('--angulo', vigilante.angulo + 'rad');
+  ficha.classList.toggle('alerta', vigilante.estado === 'persecucion');
+  // La luz solo se vuelve a recortar si ha cambiado su forma (así el navegador trabaja menos)
+  const forma = formaDeLuz(vigilante);
+  if (forma !== vigilante.forma) {
+    ficha.style.setProperty('--forma-luz', forma);
+    vigilante.forma = forma;
+  }
+  // El «!» o el «?» lo sigue mientras dura su animación
+  if (vigilante.aviso?.isConnected) {
+    vigilante.aviso.style.setProperty('--x', vigilante.x);
+    vigilante.aviso.style.setProperty('--y', vigilante.y - 0.9);
+  }
+}
+
+function actualizarVigilantes(dt) {
+  for (const vigilante of partida.vigilantes) {
+    if (vigilante.ko) {
+      continue;
+    }
+
+    // ¿Te ve? Si te acaba de ver sale un «!»; si lleva un rato sin verte, un «?»
+    if (puedeVerAlJugador(vigilante)) {
+      if (vigilante.estado !== 'persecucion') {
+        vigilante.estado = 'persecucion';
+        vigilante.reaccion = TIEMPO_REACCION;
+        avisar(vigilante, 'alarma');
+      }
+      vigilante.ultimaVista = { x: partida.jugador.x, y: partida.jugador.y };
+      vigilante.tiempoSinVerte = 0;
+    } else if (vigilante.estado === 'persecucion') {
+      vigilante.tiempoSinVerte += dt;
+      if (vigilante.tiempoSinVerte > TIEMPO_OLVIDO) {
+        vigilante.estado = 'busqueda';
+        avisar(vigilante, 'duda');
+      }
+    }
+
+    if (vigilante.estado === 'persecucion') {
+      perseguir(vigilante, dt);
+    } else if (vigilante.estado === 'busqueda') {
+      buscar(vigilante, dt);
+    } else {
+      patrullar(vigilante, dt);
+    }
+    dibujarVigilante(vigilante);
+  }
+}
+
+
+/* ---------- 13. Bucle principal ---------- */
 /* requestAnimationFrame llama a fotograma() antes de cada fotograma (unas 60 veces por segundo).
    dt son los segundos desde el fotograma anterior: al multiplicar la velocidad por dt,
    el duende va igual de rápido en un ordenador lento que en uno rápido. */
@@ -931,6 +1254,7 @@ function fotograma(instante) {
   recargar(dt);
   moverBolas(dt);
   dibujarMarcadorBolas();
+  actualizarVigilantes(dt);
 
   requestAnimationFrame(fotograma);
 }
@@ -942,7 +1266,7 @@ function arrancarBucle() {
 }
 
 
-/* ---------- 13. Arranque ---------- */
+/* ---------- 14. Arranque ---------- */
 
 // Para probar una planta concreta, abre la página con ?planta=2 o ?planta=3 al final de la dirección
 function plantaElegida() {
@@ -964,4 +1288,7 @@ function empezarPartida() {
 }
 
 prepararSprites();
+// La caja de la luz en el CSS tiene que medir lo mismo que los rayos de formaDeLuz()
+capaEntidades.style.setProperty('--alcance', ALCANCE_VISION);
+capaEntidades.style.setProperty('--apertura', Math.tan(ANGULO_VISION));
 botonJugar.addEventListener('click', empezarPartida);

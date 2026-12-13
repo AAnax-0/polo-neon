@@ -32,6 +32,7 @@ Estoy desarrollando este proyecto con la ayuda de Claude (IA de Anthropic) como 
 - **Movimiento y apuntado (tarea 4):** la IA escribió el bucle del juego, el movimiento con choques contra muros y muebles y el giro hacia el ratón, y me lo explicó; yo lo he revisado y probado.
 - **Personajes en pixel art:** a partir de una captura de *Hotline Miami* que le pasé como referencia, la IA dibujó en pixel art al duende con su lanzador de bolas de nieve, a los vigilantes y la mira, y escribió la función que convierte esos dibujos de texto en sombras CSS.
 - **Bolas de nieve y animaciones (tarea 5):** a petición mía, la IA programó los disparos, la munición con recarga y los impactos, y las animaciones de retroceso, fogonazo, recarga, salpicadura, vigilante fuera de combate con estrellitas, texto «¡KO!» y temblor de pantalla, y me lo explicó; yo lo he revisado y probado.
+- **Vigilantes (tarea 6):** la IA programó la inteligencia de los vigilantes (patrulla de ida y vuelta, vigilancia girando, persecución con un instante de reacción y búsqueda cuando te pierden), la luz de la linterna recortada con rayos y `clip-path` para que se corte en paredes y muebles, y los avisos «!» y «?» en pixel art, y me lo explicó; yo lo he revisado y probado.
 
 ## Créditos
 

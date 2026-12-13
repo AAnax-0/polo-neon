@@ -1334,13 +1334,55 @@ kbd {
   --sprite: var(--sprite-vigilante);
   --sprite-paso1: var(--sprite-vigilante-paso1);
   --sprite-paso2: var(--sprite-vigilante-paso2);
+  --color-luz: 255 214 92; /* amarillo de linterna (rojo cuando te persigue) */
   z-index: 2;
+}
+
+/* El brillo va en el dibujo y no en toda la ficha para que no le salga un halo a la luz */
+.ficha.vigilante::before {
   filter: drop-shadow(0 0 3px rgb(255 51 85 / 0.7));
 }
 
 /* Al andar se alternan dos dibujos con los pies en distinto sitio, como en los juegos de pixel art */
 .ficha.andando::before {
   animation: andar 0.32s steps(1) infinite;
+}
+
+/* Los vigilantes patrullan con pasos más tranquilos y corren cuando te persiguen */
+.ficha.vigilante.andando::before {
+  animation-duration: 0.5s;
+}
+
+.ficha.vigilante.alerta.andando::before {
+  animation-duration: 0.26s;
+}
+
+/* Luz de la linterna: una caja que sale del centro del vigilante hacia delante.
+   JavaScript pone --alcance y --apertura (el largo de la luz y la tangente de su ángulo)
+   y --forma-luz, el polígono de formaDeLuz() que recorta la luz donde hay paredes o muebles.
+   Con z-index: -1 queda por debajo del dibujo del vigilante. */
+.ficha.vigilante:not(.ko)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: calc(50% - var(--alcance) * var(--apertura) * var(--casilla));
+  width: calc(var(--alcance) * var(--casilla));
+  height: calc(2 * var(--alcance) * var(--apertura) * var(--casilla));
+  /* El 82 % del degradado cae justo en el final del alcance: ahí la luz se corta en seco
+     para que se vea bien hasta dónde llega la vista del vigilante */
+  background: radial-gradient(circle at 0 50%,
+    rgb(var(--color-luz) / 0.5), rgb(var(--color-luz) / 0.2) 81%, rgb(var(--color-luz) / 0) 82%);
+  clip-path: var(--forma-luz, polygon(0 50%, 0 50%, 0 50%));
+}
+
+/* Te ha visto: la luz se vuelve roja y parpadea */
+.ficha.vigilante.alerta {
+  --color-luz: 255 51 85;
+}
+
+.ficha.vigilante.alerta::after {
+  animation: luz-alerta 0.3s ease-in-out infinite alternate;
 }
 
 /* Disparo: el duende retrocede un poco y sale un fogonazo de nieve por la boca del lanzador */
@@ -1395,6 +1437,34 @@ kbd {
   box-shadow: var(--sprite-estrellas);
   transform-origin: 6.5em 6.5em;
   animation: girar 1.2s linear infinite, aparecer 0.3s 0.35s both;
+}
+
+/* --- Avisos de los vigilantes: «!» cuando te ven y «?» cuando te pierden --- */
+
+.alarma,
+.duda {
+  --centro-y: 6.5;
+  z-index: 5;
+}
+
+.alarma {
+  --sprite: var(--sprite-alarma);
+  --centro-x: 3;
+  filter: drop-shadow(0 0 4px var(--color-dorado));
+}
+
+.duda {
+  --sprite: var(--sprite-duda);
+  --centro-x: 4.5;
+  filter: drop-shadow(0 0 4px var(--color-cian));
+}
+
+.alarma::before {
+  animation: saltar-aviso 0.9s ease-out forwards;
+}
+
+.duda::before {
+  animation: saltar-aviso 1.2s ease-out forwards;
 }
 
 /* --- Bolas, salpicaduras y textos --- */
@@ -1606,6 +1676,36 @@ kbd {
   }
   to {
     opacity: 1;
+  }
+}
+
+/* La luz de un vigilante que te persigue parpadea */
+@keyframes luz-alerta {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* El «!» y el «?» saltan sobre la cabeza del vigilante, se quedan un momento y se desvanecen */
+@keyframes saltar-aviso {
+  0% {
+    transform: translateY(2em) scale(0.2);
+    opacity: 0;
+  }
+  15% {
+    transform: translateY(-1em) scale(1.3);
+    opacity: 1;
+  }
+  30% {
+    transform: translateY(0) scale(1);
+  }
+  75% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-3em) scale(1);
+    opacity: 0;
   }
 }
 
