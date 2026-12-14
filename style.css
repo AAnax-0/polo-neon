@@ -55,6 +55,8 @@
 
   /* Brillos de neón (se usan en text-shadow y box-shadow) */
   --brillo-rosa: 0 0 4px #fff, 0 0 12px var(--color-rosa), 0 0 32px var(--color-rosa);
+  --brillo-rojo: 0 0 4px #fff, 0 0 12px var(--color-rojo), 0 0 32px var(--color-rojo);
+  --brillo-verde: 0 0 4px #fff, 0 0 12px var(--color-verde), 0 0 32px var(--color-verde);
   --brillo-cian: 0 0 8px var(--color-cian), 0 0 24px var(--color-cian);
 
   /* Medidas y tiempos */
@@ -392,11 +394,6 @@ kbd {
   animation: temblor 0.25s linear;
 }
 
-/* Con la partida detenida (pillado o planta superada) se esconde la mira */
-.zona-juego.detenida .mira {
-  visibility: hidden;
-}
-
 /* Avisos de la partida (¡Pillado!, Planta superada): tapan el mapa con un fondo oscuro.
    Aparecen con una transición de opacidad que espera 0,6 s para que antes se vea qué ha pasado. */
 .aviso {
@@ -432,6 +429,16 @@ kbd {
 }
 
 /* El título entra de golpe: crece y se pasa un poco de tamaño gracias a la curva cubic-bezier */
+.aviso-pillado h2 {
+  color: #ffe1e6;
+  text-shadow: var(--brillo-rojo);
+}
+
+.aviso-planta h2 {
+  color: #e3ffee;
+  text-shadow: var(--brillo-verde);
+}
+
 .aviso.visible h2 {
   animation: entrar-aviso 0.5s 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
@@ -439,16 +446,6 @@ kbd {
 .aviso p {
   margin: 0;
   font-size: 1.7rem;
-}
-
-.aviso-pillado h2 {
-  color: #ffe1e6;
-  text-shadow: 0 0 4px #fff, 0 0 12px var(--color-rojo), 0 0 32px var(--color-rojo);
-}
-
-.aviso-planta h2 {
-  color: #e3ffee;
-  text-shadow: 0 0 4px #fff, 0 0 12px var(--color-verde), 0 0 32px var(--color-verde);
 }
 
 /* Capa de los personajes, encima del mapa y de la decoración */
@@ -648,11 +645,6 @@ kbd {
   border-right: 3px solid var(--color-rojo);
 }
 
-/* En el hangar, la salida es la plataforma para subir al trineo */
-.mapa.hangar .casilla.salida {
-  background: repeating-linear-gradient(45deg, var(--color-dorado) 0 6px, #3a2e00 6px 12px);
-}
-
 /* Con todos los vigilantes KO se abre: JavaScript pone .salida-abierta en la zona de juego,
    el borde pasa de rojo a verde con la transición de arriba y encima late una capa verde */
 .salida-abierta .casilla.salida {
@@ -665,6 +657,11 @@ kbd {
   inset: 0;
   background-color: var(--color-verde);
   animation: salida-abierta 0.8s ease-in-out infinite alternate;
+}
+
+/* En el hangar, la salida es la plataforma para subir al trineo */
+.mapa.hangar .casilla.salida {
+  background: repeating-linear-gradient(45deg, var(--color-dorado) 0 6px, #3a2e00 6px 12px);
 }
 
 /* --- Muros y ventanas --- */
@@ -727,16 +724,11 @@ kbd {
   grid-template-rows: repeat(var(--filas), 1fr);
 }
 
-.pieza,
-.alfombrilla {
+.pieza {
   position: relative;
 }
 
-/* Orden de capas: alfombras abajo, luego los detalles que se pisan y encima los objetos */
-.alfombrilla {
-  z-index: 0;
-}
-
+/* Orden de capas: alfombras abajo (z-index 0), luego los detalles que se pisan y encima los objetos */
 .pieza.decorado {
   z-index: 1;
 }
@@ -748,6 +740,8 @@ kbd {
 /* --- Alfombras (varias franjas concéntricas con box-shadow inset) --- */
 
 .alfombrilla {
+  position: relative;
+  z-index: 0;
   margin: calc(var(--casilla) * 0.1);
   border-radius: 3px;
 }
@@ -764,9 +758,9 @@ kbd {
   background: #6a2bd1;
   box-shadow:
     inset 0 0 0 4px #ff5f7e,
-    inset 0 0 0 8px #ffd23f,
-    inset 0 0 0 12px #39ff88,
-    inset 0 0 0 16px #22e5ff;
+    inset 0 0 0 8px var(--color-dorado),
+    inset 0 0 0 12px var(--color-verde),
+    inset 0 0 0 16px var(--color-cian);
 }
 
 /* Tartán navideño: rayas verdes y doradas que se cruzan sobre fondo rojo */
@@ -1052,8 +1046,8 @@ kbd {
   position: absolute;
   inset: 30%;
   border-radius: 50%;
-  background: radial-gradient(circle, #fffbe0 0 35%, #ffd23f 36% 62%, #5a4a10 63%);
-  box-shadow: 0 0 12px #ffd23f;
+  background: radial-gradient(circle, #fffbe0 0 35%, var(--color-dorado) 36% 62%, #5a4a10 63%);
+  box-shadow: 0 0 12px var(--color-dorado);
 }
 
 /* Máquina de juguetes: pantalla, botones, un juguete saliendo y un piloto que parpadea */
@@ -1636,6 +1630,11 @@ kbd {
 .mira.visible {
   opacity: 1;
   animation: latido-mira 0.8s ease-in-out infinite alternate;
+}
+
+/* Con la partida detenida (pillado o planta superada) se esconde la mira */
+.zona-juego.detenida .mira {
+  visibility: hidden;
 }
 
 
