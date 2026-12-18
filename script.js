@@ -15,7 +15,7 @@
    11. Jugador
    12. Bolas de nieve e impactos
    13. Vigilantes: patrulla, linterna y persecución
-   14. Puntos y combos
+   14. Puntos, combos y récord
    15. Vidas, salida y paso de planta
    16. Bucle principal
    17. Arranque
@@ -482,6 +482,7 @@ const PUNTOS_KO = 100;             // por cada KO, multiplicados por el combo
 const PUNTOS_SIGILO = 50;          // extra si el vigilante no te estaba persiguiendo
 const PUNTOS_PLANTA = 500;         // por superar una planta
 const VENTANA_COMBO = 5;           // segundos que tienes para el siguiente KO del combo
+const CLAVE_RECORD = 'polo-neon-record'; // nombre con el que se guarda el récord en localStorage
 
 // Vidas y salida
 const VIDAS = 3;                   // vidas para toda la partida
@@ -521,6 +522,9 @@ const textoPuntosPlanta = document.getElementById('puntos-planta');
 const textoPuntosTotal = document.getElementById('puntos-total');
 const textoPuntosVictoria = document.getElementById('puntos-victoria');
 const textoPuntosDerrota = document.getElementById('puntos-derrota');
+const textosRecord = document.querySelectorAll('.record-actual');    // portada y pantallas finales
+const avisosNuevoRecord = document.querySelectorAll('.nuevo-record'); // en las pantallas finales
+const lineasRecord = document.querySelectorAll('.record-final');      // «Récord: N puntos» al terminar
 const botonSiguiente = document.getElementById('boton-siguiente');
 const botonJugar = document.getElementById('boton-jugar');
 const botonesRepetir = document.querySelectorAll('#boton-repetir-victoria, #boton-repetir-derrota');
@@ -1329,7 +1333,7 @@ function actualizarVigilantes(dt) {
 }
 
 
-/* ---------- 14. Puntos y combos ---------- */
+/* ---------- 14. Puntos, combos y récord ---------- */
 
 // Marcador: los puntos de las plantas superadas más los de la planta actual
 function dibujarPuntos() {
@@ -1390,6 +1394,51 @@ function guardarPuntosPlanta() {
   partida.tiempoCombo = 0;
   dibujarPuntos();
   dibujarCombo();
+}
+
+
+/* --- Récord: se guarda en el navegador con localStorage, así sigue ahí aunque cierres la página --- */
+
+// localStorage solo guarda textos: Number() lo convierte en número (si no hay nada guardado, da 0).
+// Va dentro de try porque algunos navegadores bloquean localStorage (por ejemplo, en modo privado)
+function leerRecord() {
+  try {
+    return Number(localStorage.getItem(CLAVE_RECORD)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function guardarRecord(puntos) {
+  try {
+    localStorage.setItem(CLAVE_RECORD, puntos);
+  } catch {
+    // si no se puede guardar, el juego sigue funcionando igual, solo que sin récord
+  }
+}
+
+// Escribe el récord en la portada y en las pantallas finales
+function dibujarRecord() {
+  const record = leerRecord();
+  textosRecord.forEach((texto) => {
+    texto.textContent = record;
+  });
+}
+
+// Al terminar la partida: si has superado el récord, lo guarda y enseña «¡Nuevo récord!»;
+// si no, enseña el récord que hay que batir
+function comprobarRecord(puntos) {
+  const nuevoRecord = puntos > leerRecord();
+  if (nuevoRecord) {
+    guardarRecord(puntos);
+  }
+  avisosNuevoRecord.forEach((aviso) => {
+    aviso.hidden = !nuevoRecord;
+  });
+  lineasRecord.forEach((linea) => {
+    linea.hidden = nuevoRecord;
+  });
+  dibujarRecord();
 }
 
 
@@ -1493,6 +1542,7 @@ function terminarPartida(victoria) {
   partida.enMarcha = false;
   textoPuntosVictoria.textContent = partida.puntos;
   textoPuntosDerrota.textContent = partida.puntos;
+  comprobarRecord(partida.puntos);
   mostrarPantalla(victoria ? 'pantalla-victoria' : 'pantalla-derrota');
 }
 
@@ -1586,6 +1636,7 @@ function empezarPartida() {
 }
 
 prepararSprites();
+dibujarRecord(); // la portada enseña el récord guardado de otras partidas
 // La caja de la luz en el CSS tiene que medir lo mismo que los rayos de formaDeLuz()
 capaEntidades.style.setProperty('--alcance', ALCANCE_VISION);
 capaEntidades.style.setProperty('--apertura', Math.tan(ANGULO_VISION));
