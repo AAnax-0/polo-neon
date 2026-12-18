@@ -437,6 +437,11 @@ kbd {
   animation: temblor 0.25s linear;
 }
 
+/* Durante la huida en trineo, lo que sale del mapa se recorta (si no, saldría una barra de desplazamiento) */
+.zona-juego.huyendo {
+  overflow: hidden;
+}
+
 /* Avisos de la partida (¡Pillado!, Planta superada): tapan el mapa con un fondo oscuro.
    Aparecen con una transición de opacidad que espera 0,6 s para que antes se vea qué ha pasado. */
 .aviso {
@@ -1421,6 +1426,20 @@ kbd {
   bottom: -9%;
 }
 
+/* Huida: el trineo tiembla al arrancar, acelera hacia la puerta del hangar, se eleva (crece) y se pierde.
+   Detrás deja una estela de polvo mágico hecha con dos drop-shadow desplazados hacia atrás */
+.pieza.trineo.despegando {
+  z-index: 3;
+  filter: drop-shadow(-10px 0 6px var(--color-dorado)) drop-shadow(-22px 0 10px var(--color-rosa));
+  animation: despegar 2.2s 0.5s cubic-bezier(0.55, 0, 0.9, 0.5) forwards;
+}
+
+/* El duende sentado en el trineo: es el mismo sprite del duende, pero dentro del trineo,
+   así se mueve con él. Aparece con un saltito justo después de que el de fuera desaparezca */
+.pasajero::before {
+  animation: saltar-dentro 0.35s 0.25s ease-out both;
+}
+
 
 /* ---------- 10. Personajes, bolas y efectos (pixel art) ---------- */
 /* Todo lo que se mueve por el mapa es un .sprite: mide una casilla y se coloca con transform.
@@ -1552,6 +1571,11 @@ kbd {
 /* Recarga: destello cian cuando el lanzador recupera una bola */
 .ficha.jugador.recargando {
   animation: destello-recarga 0.4s ease-out;
+}
+
+/* Al subir al trineo, el duende da un salto (crece) y se mete dentro (se encoge y desaparece) */
+.ficha.jugador.subiendo::before {
+  animation: saltar-al-trineo 0.35s ease-in forwards;
 }
 
 /* ¡Pillado!: el duende se pone rojo y tiembla, y el vigilante se lanza a por él */
@@ -1693,7 +1717,127 @@ kbd {
 }
 
 
-/* ---------- 11. Créditos ---------- */
+/* ---------- 11. Pantallas finales ---------- */
+
+.pantalla-final p {
+  margin: 0;
+}
+
+/* Resumen de la partida: una lista de definiciones (dl) colocada con Grid en dos columnas */
+.resumen {
+  display: grid;
+  grid-template-columns: auto auto;
+  row-gap: 0.35rem; /* sin hueco entre columnas: así la línea de la última fila sale seguida */
+  margin: 0;
+  padding: 0.8rem 1.4rem;
+  font-size: 1.5rem;
+  background-color: var(--color-panel);
+  border: 2px solid rgb(34 229 255 / 0.4);
+  border-radius: var(--radio);
+}
+
+.resumen dt {
+  text-align: left;
+  color: var(--color-texto-suave);
+}
+
+.resumen dd {
+  margin: 0;
+  padding-left: 2.5rem;
+  text-align: right;
+}
+
+/* La última fila, separada con una línea y en dorado */
+.resumen .total {
+  padding-top: 0.35rem;
+  border-top: 1px solid rgb(255 255 255 / 0.25);
+  color: var(--color-dorado);
+}
+
+/* --- Victoria: el trineo cruza un cielo de noche con luna, estrellas que titilan y nieve --- */
+.escena-huida {
+  position: relative;
+  width: min(100%, 620px);
+  height: 150px;
+  overflow: hidden;
+  border: 2px solid rgb(34 229 255 / 0.4);
+  border-radius: var(--radio);
+  background:
+    radial-gradient(circle at 84% 32%, #fffbe8 0 18px, rgb(255 251 232 / 0.3) 20px, transparent 42px),
+    linear-gradient(#090624, #26124a 70%, #3a1d5e);
+  box-shadow: 0 0 24px rgb(34 229 255 / 0.25);
+}
+
+/* Estrellas: cada capa es un puntito que se repite cada background-size. Con tres capas de tamaños
+   distintos y el puntito en otro sitio de cada una, el cielo parece salpicado al azar */
+.escena-huida::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 13% 27%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 71% 63%, rgb(143 233 255 / 0.9) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 37% 81%, #fff 0 1.2px, transparent 1.8px);
+  background-size: 53px 41px, 89px 67px, 131px 97px;
+  animation: titilar 2.4s ease-in-out infinite alternate;
+}
+
+/* Nieve: tres capas de copos que bajan a distinta velocidad moviendo background-position */
+.escena-huida::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, #fff 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 75% 60%, rgb(255 255 255 / 0.8) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.6) 0 0.8px, transparent 1.3px);
+  background-size: 60px 90px, 110px 70px, 45px 60px;
+  animation: nevar 6s linear infinite;
+}
+
+/* El trineo es el sprite «trineo» en pixel art (cada píxel mide 4px, por eso font-size: 4px).
+   cruzar lo lleva de izquierda a derecha y flotar lo sube y lo baja un poco */
+.trineo-volando {
+  position: absolute;
+  top: 30px;
+  left: -150px;
+  z-index: 1;
+  font-size: 4px;
+  animation: cruzar 7s linear infinite;
+}
+
+.trineo-volando::before {
+  content: "";
+  position: absolute;
+  width: 1em;
+  height: 1em;
+  box-shadow: var(--sprite-trineo);
+  animation: flotar 0.9s ease-in-out infinite alternate;
+}
+
+/* Estela de polvo mágico detrás del trineo */
+.trineo-volando::after {
+  content: "";
+  position: absolute;
+  top: 9em;
+  left: -24em;
+  width: 27em;
+  height: 6em;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgb(255 47 214 / 0.45) 45%, rgb(255 210 63 / 0.9));
+  filter: blur(2px);
+  animation: flotar 0.9s ease-in-out infinite alternate, estela 0.3s steps(2) infinite;
+}
+
+/* --- Derrota: el neón del título está roto y parpadea a trompicones --- */
+.titulo-neon.neon-roto {
+  color: #ffd6dd;
+  text-shadow: var(--brillo-rojo);
+  animation: neon-roto 3.2s steps(1) infinite;
+}
+
+
+/* ---------- 12. Créditos ---------- */
 
 .creditos {
   padding: 0.5rem;
@@ -1707,7 +1851,7 @@ kbd {
 }
 
 
-/* ---------- 12. Animaciones ---------- */
+/* ---------- 13. Animaciones ---------- */
 
 /* Tubo de neón viejo: casi siempre encendido, con algún fallo breve */
 @keyframes parpadeo-neon {
@@ -1962,6 +2106,118 @@ kbd {
 @keyframes placaje {
   40% {
     transform: translateX(4em) scale(1.1);
+  }
+}
+
+/* El trineo arranca temblando, acelera, se eleva (crece) y al final se desvanece */
+@keyframes despegar {
+  0% {
+    transform: none;
+  }
+  8% {
+    transform: translateX(-3px) rotate(-1deg);
+  }
+  16% {
+    transform: translateX(3px) rotate(1deg);
+  }
+  24% {
+    transform: none;
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(var(--casilla) * 12)) scale(1.8) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+/* El duende salta (crece) y se mete en el trineo (se encoge y desaparece) */
+@keyframes saltar-al-trineo {
+  50% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* El duende aparece sentado en el trineo cayendo desde un poco más arriba (más grande) */
+@keyframes saltar-dentro {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes titilar {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Cada capa de nieve se mueve justo dos veces lo que mide su dibujo: así el bucle no da saltos.
+   Como cada una recorre una distancia distinta en el mismo tiempo, caen a velocidades distintas */
+@keyframes nevar {
+  from {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: 120px 180px, -220px 140px, 90px 120px;
+  }
+}
+
+@keyframes cruzar {
+  from {
+    left: -150px;
+  }
+  to {
+    left: calc(100% + 30px);
+  }
+}
+
+@keyframes flotar {
+  from {
+    transform: translateY(-1.5em);
+  }
+  to {
+    transform: translateY(1.5em);
+  }
+}
+
+@keyframes estela {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Con steps(1) cada fotograma clave se mantiene hasta el siguiente: el neón se apaga y se enciende de golpe */
+@keyframes neon-roto {
+  0%,
+  10%,
+  15%,
+  58%,
+  100% {
+    opacity: 1;
+    text-shadow: var(--brillo-rojo);
+  }
+  8%,
+  12% {
+    opacity: 0.2;
+    text-shadow: none;
+  }
+  55% {
+    opacity: 0.45;
+    text-shadow: none;
   }
 }
 

@@ -91,19 +91,37 @@
     </section>
 
     <!-- ===================== PANTALLA DE VICTORIA ===================== -->
-    <section id="pantalla-victoria" class="pantalla" aria-labelledby="titulo-victoria">
+    <section id="pantalla-victoria" class="pantalla pantalla-final" aria-labelledby="titulo-victoria">
       <h2 id="titulo-victoria" class="titulo-neon"><span class="abre-exclamacion">¡</span>Has escapado!</h2>
-      <p>Puntuación final: <strong id="puntos-victoria">0</strong></p>
+
+      <!-- Escena decorativa: el trineo cruza el cielo nevado (solo CSS, por eso aria-hidden) -->
+      <div class="escena-huida" aria-hidden="true">
+        <div class="trineo-volando"></div>
+      </div>
+
+      <dl class="resumen">
+        <dt>Puntos de las plantas</dt>
+        <dd id="resumen-plantas">0</dd>
+        <dt>Bonus por vidas</dt>
+        <dd id="bonus-vidas">0</dd>
+        <dt class="total">Puntuación final</dt>
+        <dd class="total"><strong id="puntos-victoria">0</strong></dd>
+      </dl>
       <p class="nuevo-record" hidden>¡Nuevo récord!</p>
       <p class="record record-final">Récord: <span class="record-actual">0</span> puntos</p>
       <button id="boton-repetir-victoria" class="boton" type="button">Jugar otra vez</button>
     </section>
 
     <!-- ===================== PANTALLA DE DERROTA ===================== -->
-    <section id="pantalla-derrota" class="pantalla" aria-labelledby="titulo-derrota">
-      <h2 id="titulo-derrota" class="titulo-neon">Fin del turno</h2>
+    <section id="pantalla-derrota" class="pantalla pantalla-final" aria-labelledby="titulo-derrota">
+      <h2 id="titulo-derrota" class="titulo-neon neon-roto">Fin del turno</h2>
       <p>Te han devuelto al taller.</p>
-      <p>Puntuación: <strong id="puntos-derrota">0</strong></p>
+      <dl class="resumen">
+        <dt>Plantas superadas</dt>
+        <dd id="plantas-superadas">0 de 3</dd>
+        <dt class="total">Puntuación final</dt>
+        <dd class="total"><strong id="puntos-derrota">0</strong></dd>
+      </dl>
       <p class="nuevo-record" hidden>¡Nuevo récord!</p>
       <p class="record record-final">Récord: <span class="record-actual">0</span> puntos</p>
       <button id="boton-repetir-derrota" class="boton" type="button">Volver a intentarlo</button>

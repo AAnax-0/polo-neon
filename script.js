@@ -249,6 +249,7 @@ const PALETA = {
   'F': '#6a7088', // metal oscuro
   'G': '#1f8a47', // verde en sombra
   'R': '#a3162f', // rojo oscuro
+  'S': '#cf9268', // piel en sombra
   'U': '#1c2150', // uniforme oscuro
   'W': '#b9c8e2', // blanco en sombra
   'X': '#8e1328', // gorra en sombra
@@ -257,7 +258,7 @@ const PALETA = {
   'g': '#43d673', // verde del gorro
   'k': '#120e1a', // contorno
   'l': '#fff6c0', // luz de la linterna
-  'n': '#5a3418', // botas y pelo
+  'n': '#5a3418', // botas, pelo y saco
   'p': '#ff2fd6', // rosa neón
   'r': '#ee3350', // rojo
   's': '#f6cda6', // piel
@@ -413,6 +414,29 @@ const SPRITES = {
     '....kpk....',
     '.....k.....',
   ],
+  // trineo visto de lado con el duende saludando (pantalla de victoria)
+  trineo: [
+    '.....kwwGGGGkkk...................',
+    '.....kwkkkkggggkkk................',
+    '......k....kkgggggk...............',
+    '.........kk..kwwwwwk..............',
+    '........kyykkskssssk..k...........',
+    '.......knnnk.ksssksk.ksk..........',
+    '......knnSnnk.kssssSkksk..........',
+    '.....knnSnnnnkksssskkgk...........',
+    '....kknnnnnnnkgggggkgk......kk....',
+    '...kyynccnSnnkggggggk....kkkyyk...',
+    '...krrrppnnnkkGGgggk....krrrrrk...',
+    '...krrrccnnkkkGGgggkkkkkkrrrrk....',
+    '...krrryyyyyyyyyyyyyyyyyyyrrrk....',
+    '...krrrrrrrrrrrrrrrrrrrrrrrrrk....',
+    '...krrrrrrryrrrryrrrryrrrrrrkyk...',
+    '...krrRRRRRRRRRRRRRRRRRRRRRRkkyk..',
+    '..kkrRRRRRRRRRRRRRRRRRRRRRRk.kyk..',
+    '.kykkkkkkykkkkkkkkkkkykkkkkkkyk...',
+    '..kyyyyyyyyyyyyyyyyyyyyyyyyyyk....',
+    '...kkkkkkkkkkkkkkkkkkkkkkkkkk.....',
+  ],
 };
 
 function crearSprite(dibujo, paso = 0) {
@@ -481,6 +505,7 @@ const ALTURA_AVISO = 0.9;          // casillas por encima del vigilante a las qu
 const PUNTOS_KO = 100;             // por cada KO, multiplicados por el combo
 const PUNTOS_SIGILO = 50;          // extra si el vigilante no te estaba persiguiendo
 const PUNTOS_PLANTA = 500;         // por superar una planta
+const PUNTOS_VIDA = 300;           // por cada vida que te quede al escapar
 const VENTANA_COMBO = 5;           // segundos que tienes para el siguiente KO del combo
 const CLAVE_RECORD = 'polo-neon-record'; // nombre con el que se guarda el récord en localStorage
 
@@ -521,6 +546,9 @@ const avisoPlanta = document.getElementById('aviso-planta');
 const textoPuntosPlanta = document.getElementById('puntos-planta');
 const textoPuntosTotal = document.getElementById('puntos-total');
 const textoPuntosVictoria = document.getElementById('puntos-victoria');
+const textoResumenPlantas = document.getElementById('resumen-plantas');
+const textoBonusVidas = document.getElementById('bonus-vidas');
+const textoPlantasSuperadas = document.getElementById('plantas-superadas');
 const textoPuntosDerrota = document.getElementById('puntos-derrota');
 const textosRecord = document.querySelectorAll('.record-actual');    // portada y pantallas finales
 const avisosNuevoRecord = document.querySelectorAll('.nuevo-record'); // en las pantallas finales
@@ -1532,14 +1560,49 @@ function continuar() {
   if (partida.planta < PLANTAS.length - 1) {
     empezarPlanta(partida.planta + 1);
   } else {
-    terminarPartida(true);
+    avisoPlanta.classList.remove('visible');
+    huirEnTrineo();
   }
 }
 
-// Pantallas finales, de momento sencillas: en la tarea 10 llegará la huida en trineo.
-// Si pierdes, solo cuentan las plantas superadas: los puntos de la planta en la que te pillan se pierden
+// Huida final: el duende salta dentro del trineo, que arranca y sale volando del hangar.
+// Todo lo mueve el CSS; cuando termina la animación «despegar», pasamos a la pantalla de victoria
+function huirEnTrineo() {
+  const trineo = capaDecoracion.querySelector('.trineo');
+  if (!trineo) {
+    terminarPartida(true); // por si la última planta no tuviera trineo
+    return;
+  }
+  partida.jugador.ficha.classList.add('subiendo');
+  // El pasajero es otro sprite del duende metido dentro del trineo, así vuela con él.
+  // Sus --x y --y cuentan desde la esquina del trineo: (2.2, 0.9) es el asiento
+  const pasajero = document.createElement('div');
+  pasajero.className = 'sprite ficha jugador pasajero';
+  situar(pasajero, 2.2, 0.9, 0);
+  trineo.appendChild(pasajero);
+  trineo.classList.add('despegando');
+  zonaJuego.classList.add('huyendo');
+  animarUnaVez(zonaJuego, 'temblor');
+  trineo.addEventListener('animationend', (evento) => {
+    if (evento.animationName === 'despegar') {
+      terminarPartida(true);
+    }
+  });
+}
+
+// Pantallas finales con el resumen de la partida.
+// Si escapas, cada vida que te quede suma PUNTOS_VIDA. Si pierdes, solo cuentan las plantas superadas:
+// los puntos de la planta en la que te pillan se pierden
 function terminarPartida(victoria) {
   partida.enMarcha = false;
+  if (victoria) {
+    const bonus = partida.vidas * PUNTOS_VIDA;
+    textoResumenPlantas.textContent = partida.puntos;
+    textoBonusVidas.textContent = `${partida.vidas} × ${PUNTOS_VIDA} = ${bonus}`;
+    partida.puntos += bonus;
+  } else {
+    textoPlantasSuperadas.textContent = `${partida.planta} de ${PLANTAS.length}`;
+  }
   textoPuntosVictoria.textContent = partida.puntos;
   textoPuntosDerrota.textContent = partida.puntos;
   comprobarRecord(partida.puntos);
@@ -1614,7 +1677,7 @@ function empezarPlanta(indice) {
   partida.pillado = false;
   partida.salidaAbierta = false;
   partida.esperaAvisoSalida = 0;
-  zonaJuego.classList.remove('detenida', 'salida-abierta');
+  zonaJuego.classList.remove('detenida', 'salida-abierta', 'huyendo');
   avisoPillado.classList.remove('visible');
   avisoPlanta.classList.remove('visible');
   arrancarBucle();
