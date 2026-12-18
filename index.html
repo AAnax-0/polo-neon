@@ -25,11 +25,12 @@
       <section class="como-jugar" aria-labelledby="titulo-como-jugar">
         <h2 id="titulo-como-jugar">Cómo se juega</h2>
         <ul class="reglas">
-          <li>Eres un duende harto de hacer horas extra: escapa de las 3 plantas de la fábrica.</li>
-          <li>Los vigilantes llevan linterna. Si entras en su luz, dan la alarma y te persiguen.</li>
-          <li>Una bola de nieve deja KO a un vigilante. Si uno te toca, te pillan.</li>
-          <li>Cuando todos los vigilantes están KO, se abre la salida.</li>
-          <li>Tienes 3 vidas para toda la partida.</li>
+          <li>Eres un duende harto de las horas extra: escapa de las 3 plantas.</li>
+          <li>Si entras en la luz de un vigilante, da la alarma y te persigue.</li>
+          <li>Una bola de nieve lo deja KO. Si uno te toca, te pillan.</li>
+          <li>Cada KO suma puntos; más si no te perseguía o si haces combo.</li>
+          <li>Con todos los vigilantes KO, se abre la salida.</li>
+          <li>Tienes 3 vidas. Si te pillan, pierdes los puntos de esa planta.</li>
         </ul>
         <dl class="controles">
           <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt>
@@ -58,8 +59,8 @@
           <span class="bola"></span>
           <span class="bola"></span>
         </p>
-        <p><span id="puntos">0</span> pts</p>
-        <p id="combo" class="combo">x1</p>
+        <p><span id="puntos" class="puntos">0</span> pts</p>
+        <p id="combo" class="combo">Combo x2</p>
       </header>
 
       <!-- Zona de juego: el mapa (casillas) y, encima, la decoración, los personajes, la mira y los avisos -->
@@ -72,12 +73,14 @@
         <section id="aviso-pillado" class="aviso aviso-pillado" aria-labelledby="titulo-pillado">
           <h2 id="titulo-pillado"><span class="abre-exclamacion">¡</span>Pillado!</h2>
           <p id="vidas-restantes">Te quedan 2 vidas</p>
+          <p id="puntos-perdidos" class="detalle" hidden>Pierdes los 0 puntos de esta planta</p>
           <p id="pista-reintentar">Pulsa <kbd>R</kbd> para reintentar</p>
         </section>
 
         <section id="aviso-planta" class="aviso aviso-planta" aria-labelledby="titulo-planta">
           <h2 id="titulo-planta"><span class="abre-exclamacion">¡</span>Planta superada!</h2>
           <p>Puntos de la planta: <span id="puntos-planta">0</span></p>
+          <p>Total: <span id="puntos-total">0</span></p>
           <button id="boton-siguiente" class="boton" type="button">Siguiente planta</button>
         </section>
       </div>

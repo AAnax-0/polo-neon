@@ -15,9 +15,10 @@
    11. Jugador
    12. Bolas de nieve e impactos
    13. Vigilantes: patrulla, linterna y persecución
-   14. Vidas, salida y paso de planta
-   15. Bucle principal
-   16. Arranque
+   14. Puntos y combos
+   15. Vidas, salida y paso de planta
+   16. Bucle principal
+   17. Arranque
    ========================================================== */
 
 'use strict';
@@ -476,6 +477,12 @@ const TIEMPO_OLVIDO = 0.5;         // segundos sin verte que aguanta antes de da
 const DISTANCIA_ALCANCE = 0.7;     // a esta distancia un vigilante que te persigue te pilla
 const ALTURA_AVISO = 0.9;          // casillas por encima del vigilante a las que sale el «!» o el «?»
 
+// Puntos
+const PUNTOS_KO = 100;             // por cada KO, multiplicados por el combo
+const PUNTOS_SIGILO = 50;          // extra si el vigilante no te estaba persiguiendo
+const PUNTOS_PLANTA = 500;         // por superar una planta
+const VENTANA_COMBO = 5;           // segundos que tienes para el siguiente KO del combo
+
 // Vidas y salida
 const VIDAS = 3;                   // vidas para toda la partida
 const ESPERA_AVISO_SALIDA = 2;     // segundos entre dos «Faltan N vigilantes»
@@ -502,11 +509,18 @@ const contadorBolas = document.querySelector('.bolas');
 const bolasMarcador = document.querySelectorAll('.bola');
 const mira = document.getElementById('mira');
 const textoPlanta = document.getElementById('planta-actual');
+const textoPuntos = document.getElementById('puntos');
+const textoCombo = document.getElementById('combo');
 const corazones = document.querySelectorAll('.corazon');
 const avisoPillado = document.getElementById('aviso-pillado');
 const textoVidasRestantes = document.getElementById('vidas-restantes');
 const pistaReintentar = document.getElementById('pista-reintentar');
+const textoPuntosPerdidos = document.getElementById('puntos-perdidos');
 const avisoPlanta = document.getElementById('aviso-planta');
+const textoPuntosPlanta = document.getElementById('puntos-planta');
+const textoPuntosTotal = document.getElementById('puntos-total');
+const textoPuntosVictoria = document.getElementById('puntos-victoria');
+const textoPuntosDerrota = document.getElementById('puntos-derrota');
 const botonSiguiente = document.getElementById('boton-siguiente');
 const botonJugar = document.getElementById('boton-jugar');
 const botonesRepetir = document.querySelectorAll('#boton-repetir-victoria, #boton-repetir-derrota');
@@ -518,6 +532,10 @@ const partida = {
   enMarcha: false,
   planta: 0,       // posición de la planta actual en PLANTAS (0, 1 o 2)
   vidas: VIDAS,    // vidas que quedan para toda la partida
+  puntos: 0,       // puntos de las plantas ya superadas
+  puntosPlanta: 0, // puntos de la planta actual (se pierden si te pillan)
+  combo: 0,        // KO seguidos
+  tiempoCombo: 0,  // segundos que quedan para seguir el combo
   pillado: false,  // true mientras se ve el aviso «¡Pillado!»: entonces la R reintenta la planta
   salida: null,    // { x, y }: centro de la salida, para escribir mensajes encima
   salidaAbierta: false,
@@ -993,7 +1011,7 @@ function dejarKO(vigilante, bola) {
   situar(vigilante.ficha, vigilante.x, vigilante.y, vigilante.angulo);
   vigilante.ficha.classList.remove('andando', 'alerta');
   vigilante.ficha.classList.add('ko');
-  mostrarTexto('¡KO!', vigilante.x, vigilante.y - 0.6);
+  puntuarKO(vigilante);
   animarUnaVez(zonaJuego, 'temblor');
   if (quedanVigilantes() === 0) {
     abrirSalida();
@@ -1311,7 +1329,71 @@ function actualizarVigilantes(dt) {
 }
 
 
-/* ---------- 14. Vidas, salida y paso de planta ---------- */
+/* ---------- 14. Puntos y combos ---------- */
+
+// Marcador: los puntos de las plantas superadas más los de la planta actual
+function dibujarPuntos() {
+  textoPuntos.textContent = partida.puntos + partida.puntosPlanta;
+}
+
+// El combo solo se ve a partir de x2. --tiempo-combo (de 1 a 0) es la barra que se va vaciando
+function dibujarCombo() {
+  const activo = partida.combo >= 2;
+  textoCombo.classList.toggle('activo', activo);
+  if (activo) {
+    textoCombo.textContent = `Combo x${partida.combo}`; // al apagarse conserva el último número
+  }
+  textoCombo.style.setProperty('--tiempo-combo', partida.tiempoCombo / VENTANA_COMBO);
+}
+
+// Puntos por un KO: PUNTOS_KO por el combo, y PUNTOS_SIGILO más si no te estaba persiguiendo
+function puntuarKO(vigilante) {
+  // Si el KO anterior fue hace menos de VENTANA_COMBO segundos, el combo sube; si no, vuelve a 1
+  partida.combo = partida.tiempoCombo > 0 ? partida.combo + 1 : 1;
+  partida.tiempoCombo = VENTANA_COMBO;
+  const sigilo = vigilante.estado !== 'persecucion';
+  const puntos = PUNTOS_KO * partida.combo + (sigilo ? PUNTOS_SIGILO : 0);
+  partida.puntosPlanta += puntos;
+
+  mostrarTexto(`+${puntos}`, vigilante.x, vigilante.y - 0.6);
+  if (sigilo) {
+    mostrarTexto('¡Sigilo!', vigilante.x, vigilante.y - 1.3, 'sigilo'); // encima de los puntos
+  }
+  dibujarPuntos();
+  animarUnaVez(textoPuntos, 'sube');
+  dibujarCombo();
+  if (partida.combo >= 2) {
+    animarUnaVez(textoCombo, 'sube');
+  }
+}
+
+// Cuenta atrás del combo: cuando llega a 0, el combo se acaba
+function actualizarCombo(dt) {
+  if (partida.combo === 0) {
+    return;
+  }
+  partida.tiempoCombo = Math.max(0, partida.tiempoCombo - dt);
+  if (partida.tiempoCombo === 0) {
+    partida.combo = 0;
+  }
+  dibujarCombo();
+}
+
+// Al superar una planta, sus puntos (con el bonus) pasan al total y ya no se pueden perder
+function guardarPuntosPlanta() {
+  partida.puntosPlanta += PUNTOS_PLANTA;
+  textoPuntosPlanta.textContent = partida.puntosPlanta;
+  partida.puntos += partida.puntosPlanta;
+  partida.puntosPlanta = 0;
+  textoPuntosTotal.textContent = partida.puntos;
+  partida.combo = 0;
+  partida.tiempoCombo = 0;
+  dibujarPuntos();
+  dibujarCombo();
+}
+
+
+/* ---------- 15. Vidas, salida y paso de planta ---------- */
 
 // Corazones del marcador: los de las vidas perdidas se quedan apagados
 function dibujarVidas() {
@@ -1335,6 +1417,8 @@ function pillar(vigilante) {
   partida.jugador.ficha.classList.add('pillado');
   animarUnaVez(vigilante.ficha, 'pillando');
   animarUnaVez(zonaJuego, 'temblor');
+  textoPuntosPerdidos.textContent = `Pierdes los ${partida.puntosPlanta} puntos de esta planta`;
+  textoPuntosPerdidos.hidden = partida.puntosPlanta === 0;
 
   if (partida.vidas > 0) {
     textoVidasRestantes.textContent = partida.vidas === 1 ? 'Te queda 1 vida' : `Te quedan ${partida.vidas} vidas`;
@@ -1384,6 +1468,7 @@ function comprobarSalida(dt) {
 
 function superarPlanta() {
   detenerPartida();
+  guardarPuntosPlanta();
   const esLaUltima = partida.planta === PLANTAS.length - 1;
   botonSiguiente.textContent = esLaUltima ? 'Subir al trineo' : 'Siguiente planta';
   avisoPlanta.classList.add('visible');
@@ -1402,15 +1487,17 @@ function continuar() {
   }
 }
 
-// Pantallas finales, de momento sencillas: en la tarea 9 llevarán los puntos y el récord
-// y en la 10 la huida en trineo
+// Pantallas finales, de momento sencillas: en la tarea 10 llegará la huida en trineo.
+// Si pierdes, solo cuentan las plantas superadas: los puntos de la planta en la que te pillan se pierden
 function terminarPartida(victoria) {
   partida.enMarcha = false;
+  textoPuntosVictoria.textContent = partida.puntos;
+  textoPuntosDerrota.textContent = partida.puntos;
   mostrarPantalla(victoria ? 'pantalla-victoria' : 'pantalla-derrota');
 }
 
 
-/* ---------- 15. Bucle principal ---------- */
+/* ---------- 16. Bucle principal ---------- */
 /* requestAnimationFrame llama a fotograma() antes de cada fotograma (unas 60 veces por segundo).
    dt son los segundos desde el fotograma anterior: al multiplicar la velocidad por dt,
    el duende va igual de rápido en un ordenador lento que en uno rápido. */
@@ -1433,6 +1520,7 @@ function fotograma(instante) {
   moverBolas(dt);
   dibujarMarcadorBolas();
   actualizarVigilantes(dt);
+  actualizarCombo(dt);
   comprobarSalida(dt);
 
   // Si te han pillado o has superado la planta, ya no pedimos más fotogramas
@@ -1451,7 +1539,7 @@ function arrancarBucle() {
 }
 
 
-/* ---------- 16. Arranque ---------- */
+/* ---------- 17. Arranque ---------- */
 
 // Para probar una planta concreta, abre la página con ?planta=2 o ?planta=3 al final de la dirección
 function plantaElegida() {
@@ -1468,6 +1556,11 @@ function empezarPlanta(indice) {
   partida.bolas = MAX_BOLAS;
   partida.recarga = 0;
   partida.esperaDisparo = 0;
+  partida.puntosPlanta = 0; // al reintentar, los puntos de la planta vuelven a 0
+  partida.combo = 0;
+  partida.tiempoCombo = 0;
+  dibujarPuntos();
+  dibujarCombo();
   partida.pillado = false;
   partida.salidaAbierta = false;
   partida.esperaAvisoSalida = 0;
@@ -1483,6 +1576,7 @@ function reintentarPlanta() {
 
 function empezarPartida() {
   partida.vidas = VIDAS;
+  partida.puntos = 0;
   dibujarVidas();
   mostrarPantalla('pantalla-juego');
   empezarPlanta(plantaElegida());

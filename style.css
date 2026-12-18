@@ -373,10 +373,44 @@ kbd {
   animation: sin-municion 0.3s;
 }
 
-/* El combo solo se verá cuando encadenes KO (tarea 9) */
-.combo {
-  visibility: hidden;
+/* Puntos: ancho fijo (5 cifras) para que el marcador no se mueva cuando cambian */
+.puntos {
+  display: inline-block;
+  min-width: 5ch;
+  text-align: right;
   color: var(--color-dorado);
+}
+
+/* Combo: aparece al encadenar dos KO. Debajo, una barra que se vacía con el tiempo que queda
+   para seguirlo: JavaScript pone --tiempo-combo (de 1 a 0) y el CSS lo convierte en anchura */
+.combo {
+  position: relative;
+  color: var(--color-dorado);
+  text-shadow: 0 0 8px var(--color-dorado);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity var(--duracion-rapida), transform var(--duracion-rapida);
+}
+
+.combo.activo {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.combo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: calc(var(--tiempo-combo, 0) * 100%);
+  height: 3px;
+  background-color: var(--color-dorado);
+  box-shadow: 0 0 6px var(--color-dorado);
+}
+
+/* Al sumar puntos o subir el combo, el número da un salto */
+.sube {
+  animation: subir-marcador 0.35s ease-out;
 }
 
 .zona-juego {
@@ -446,6 +480,11 @@ kbd {
 .aviso p {
   margin: 0;
   font-size: 1.7rem;
+}
+
+.aviso .detalle {
+  font-size: 1.3rem;
+  color: rgb(255 255 255 / 0.75);
 }
 
 /* Capa de los personajes, encima del mapa y de la decoración */
@@ -1608,6 +1647,13 @@ kbd {
   animation: subir 0.9s ease-out forwards;
 }
 
+/* «¡Sigilo!»: KO a un vigilante que no te estaba persiguiendo */
+.texto-flotante.sigilo {
+  color: var(--color-cian);
+  font-size: calc(var(--casilla) * 0.5);
+  text-shadow: 0 0 6px var(--color-cian), 2px 2px 0 #120e1a;
+}
+
 /* Mensajes importantes, como «¡Salida abierta!»: en verde y durante más tiempo */
 .texto-flotante.largo {
   color: var(--color-verde);
@@ -1825,6 +1871,14 @@ kbd {
   100% {
     transform: translateY(-3em) scale(1);
     opacity: 0;
+  }
+}
+
+/* Número del marcador que sube: crece y se pone blanco un momento */
+@keyframes subir-marcador {
+  40% {
+    transform: scale(1.4);
+    color: #fff;
   }
 }
 
