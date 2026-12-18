@@ -535,6 +535,9 @@ const contadorBolas = document.querySelector('.bolas');
 const bolasMarcador = document.querySelectorAll('.bola');
 const mira = document.getElementById('mira');
 const textoPlanta = document.getElementById('planta-actual');
+const cartelPlanta = document.getElementById('cartel-planta');
+const textoCartelNumero = document.getElementById('cartel-numero');
+const textoCartelNombre = document.getElementById('cartel-nombre');
 const textoPuntos = document.getElementById('puntos');
 const textoCombo = document.getElementById('combo');
 const corazones = document.querySelectorAll('.corazon');
@@ -1559,6 +1562,7 @@ function continuar() {
   botonSiguiente.blur(); // así un Espacio o un Intro no lo vuelve a pulsar sin querer
   if (partida.planta < PLANTAS.length - 1) {
     empezarPlanta(partida.planta + 1);
+    presentarPlanta();
   } else {
     avisoPlanta.classList.remove('visible');
     huirEnTrineo();
@@ -1683,8 +1687,17 @@ function empezarPlanta(indice) {
   arrancarBucle();
 }
 
+// Cartel con el número y el nombre de la planta. Sale al entrar en una planta, pero no al reintentarla
+function presentarPlanta() {
+  textoCartelNumero.textContent = partida.planta + 1;
+  textoCartelNombre.textContent = PLANTAS[partida.planta].nombre;
+  animarUnaVez(cartelPlanta, 'visible');
+}
+
+// Al reintentar, la imagen da un tirón como una cinta de vídeo al rebobinarse
 function reintentarPlanta() {
   empezarPlanta(partida.planta);
+  animarUnaVez(zonaJuego, 'rebobinando');
 }
 
 function empezarPartida() {
@@ -1693,6 +1706,7 @@ function empezarPartida() {
   dibujarVidas();
   mostrarPantalla('pantalla-juego');
   empezarPlanta(plantaElegida());
+  presentarPlanta();
   // Hasta que se mueva el ratón, el duende mira hacia la derecha
   raton.x = partida.jugador.x + 1;
   raton.y = partida.jugador.y;
