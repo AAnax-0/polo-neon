@@ -128,11 +128,11 @@ const PLANTAS = [
       '..p..OO.R...p..UUUH.............',
       '....................ggggggggggg.',
       '..A...........p..........l...A..',
-      '.........l.......l..ff.....p....',
+      '.........l.......l..ffV....p....',
       '........gggggggg.........ggggg..',
       '..G...p....RG..l..I..l....RG.A..',
       '...MMM..MMM....E.E...RR..p......',
-      '...p...V...l...E.E....R..R......',
+      '...p...V...l...EVE....R..R......',
       '...MMM..MMM....E.E......V..f....',
       '....l....p....I.f....MMM..l.....',
       '..X..Q..Q..X..II..B...p...G.....',
@@ -568,7 +568,7 @@ const ALTURA_AVISO = 0.9;          // casillas por encima del vigilante a las qu
 const TIEMPO_VIGILANCIA = 4;       // segundos que mira a su alrededor donde te perdió antes de volver a su puesto
 const DISTANCIA_PERSONAL = 0.8;    // si un vigilante quieto tiene a otro más cerca que esto, se aparta (así no se amontonan)
 const VELOCIDAD_APARTARSE = 0.8;   // casillas por segundo a las que se apartan (menos que andando: así se les adelanta)
-const DISTANCIA_COMPANERO = 6;     // casillas: a esta distancia o menos, y sin paredes en medio, ve caer a un compañero
+const DISTANCIA_COMPANERO = 10;    // casillas: a esta distancia o menos, y sin paredes en medio, ve caer a un compañero
 
 // Disparos de los vigilantes
 const VELOCIDAD_BOLA_VIGILANTE = 7;   // casillas por segundo (las del duende van a 12): se pueden esquivar
@@ -652,6 +652,9 @@ const textoCartelNumero = document.getElementById('cartel-numero');
 const textoCartelNombre = document.getElementById('cartel-nombre');
 const textoPuntos = document.getElementById('puntos');
 const textoCombo = document.getElementById('combo');
+const textoTiempo = document.getElementById('tiempo');               // reloj del marcador
+const textoTiempoPlanta = document.getElementById('tiempo-planta');  // en el aviso «¡Planta superada!»
+const textoTiempoTotal = document.getElementById('tiempo-total');    // en la pantalla de victoria
 const corazones = document.querySelectorAll('.corazon');
 const avisoPillado = document.getElementById('aviso-pillado');
 const textoVidasRestantes = document.getElementById('vidas-restantes');
@@ -686,6 +689,8 @@ const partida = {
   puntosPlanta: 0, // puntos de la planta actual (se pierden si te pillan)
   combo: 0,        // KO seguidos
   tiempoCombo: 0,  // segundos que quedan para seguir el combo
+  tiempoPlanta: 0, // segundos jugados en la planta actual (sigue contando aunque reintentes)
+  tiempoTotal: 0,  // segundos de las plantas ya superadas
   pillado: false,  // true mientras se ve el aviso «¡Pillado!»: entonces la R reintenta la planta
   salida: null,    // { x, y }: centro de la salida, para escribir mensajes encima
   salidaAbierta: false,
@@ -1388,6 +1393,7 @@ function crearVigilante(fila, columna, numero) {
     ultimaVista: null,    // dónde vio al duende por última vez (o adónde va a mirar)
     tiempoVigilancia: 0,  // segundos que le quedan mirando a su alrededor antes de volver a su puesto
     sospecha: false,      // true si ha visto caer a un compañero: luz naranja y mira también detrás de él
+    cuerposVistos: new Set(), // compañeros KO que ya ha visto (cada cuerpo lo investiga una sola vez)
     tiempoSinVerte: 0,    // segundos que lleva persiguiéndote sin verte
     atascado: 0,          // segundos que lleva sin poder avanzar
     radio: 0,             // segundos que le quedan para dar la alarma por radio (0: no está avisando)
@@ -1619,25 +1625,55 @@ function separarVigilantes(dt) {
   });
 }
 
-// Compañero caído: los vigilantes que están cerca y sin paredes en medio lo ven caer (aunque miren a otro lado).
-// Se huelen algo: les sale un «?», su luz se vuelve naranja y van corriendo a ver qué ha pasado.
-// Si por el camino o al llegar te ven, te persiguen y dan la alarma como siempre.
-// Con la alarma sonando no hace falta: ya saben que estás ahí y van a por ti
+// Se huele algo: le sale un «?», su luz se vuelve naranja y va corriendo a ver el cuerpo.
+// Al llegar mira hacia todos los lados (ver vigilar). Si por el camino o al llegar te ve,
+// te persigue y da la alarma como siempre
+function sospechar(vigilante, cuerpo) {
+  vigilante.sospecha = true;
+  vigilante.estado = 'busqueda';
+  vigilante.ultimaVista = { x: cuerpo.x, y: cuerpo.y };
+  avisar(vigilante, 'duda');
+}
+
+// ¿Está el punto (x, y) dentro de la luz del vigilante? Es lo mismo que dibuja la linterna:
+// a ALCANCE_VISION casillas como mucho, dentro del ángulo de visión y sin paredes ni muebles en medio
+function dentroDeLaLuz(vigilante, x, y) {
+  const distancia = Math.hypot(x - vigilante.x, y - vigilante.y);
+  const angulo = Math.atan2(y - vigilante.y, x - vigilante.x);
+  return distancia <= ALCANCE_VISION
+    && Math.abs(diferenciaAngulos(angulo, vigilante.angulo)) <= ANGULO_VISION
+    && distanciaLibre(vigilante.x, vigilante.y, angulo, distancia) >= distancia;
+}
+
+// Compañero caído: los vigilantes que están cerca y sin paredes en medio lo ven caer (aunque miren a otro lado)
+// y se apuntan el cuerpo como ya visto. Van a mirar los que no te están persiguiendo, y solo si no suena
+// la alarma: con la alarma ya saben que estás ahí y van a por ti
 function avisarCompaneros(caido) {
-  if (partida.alarma > 0) {
-    return;
-  }
   for (const otro of partida.vigilantes) {
-    if (otro.ko || otro.estado === 'persecucion') {
-      continue;
-    }
     const distancia = Math.hypot(caido.x - otro.x, caido.y - otro.y);
     const angulo = Math.atan2(caido.y - otro.y, caido.x - otro.x);
-    if (distancia <= DISTANCIA_COMPANERO && distanciaLibre(otro.x, otro.y, angulo, distancia) >= distancia) {
-      otro.sospecha = true;
-      otro.estado = 'busqueda';
-      otro.ultimaVista = { x: caido.x, y: caido.y };
-      avisar(otro, 'duda');
+    if (otro.ko || distancia > DISTANCIA_COMPANERO || distanciaLibre(otro.x, otro.y, angulo, distancia) < distancia) {
+      continue;
+    }
+    otro.cuerposVistos.add(caido);
+    if (partida.alarma === 0 && otro.estado !== 'persecucion') {
+      sospechar(otro, caido);
+    }
+  }
+}
+
+// Cuerpos en el suelo: si un compañero KO queda dentro de la luz de un vigilante, lo descubre aunque
+// no lo viera caer y va a mirar, igual que si lo hubiera visto caer.
+// Cada vigilante investiga cada cuerpo una sola vez: si no, cada vuelta de su patrulla por delante
+// del cuerpo (o al llegar junto al que va a investigar) empezaría otra investigación
+function buscarCuerpos(vigilante) {
+  for (const cuerpo of partida.vigilantes) {
+    if (!cuerpo.ko || vigilante.cuerposVistos.has(cuerpo) || !dentroDeLaLuz(vigilante, cuerpo.x, cuerpo.y)) {
+      continue;
+    }
+    vigilante.cuerposVistos.add(cuerpo);
+    if (partida.alarma === 0 && vigilante.estado !== 'persecucion') {
+      sospechar(vigilante, cuerpo);
     }
   }
 }
@@ -1818,6 +1854,7 @@ function actualizarVigilantes(dt) {
       patrullar(vigilante, dt);
     }
     apuntarYDisparar(vigilante, teVe, dt);
+    buscarCuerpos(vigilante);
     dibujarVigilante(vigilante);
 
     // Si te persigue, ya ha reaccionado y te tiene al alcance, te pilla
@@ -1830,7 +1867,7 @@ function actualizarVigilantes(dt) {
 }
 
 
-/* ---------- 14. Puntos, combos y récord ---------- */
+/* ---------- 14. Puntos, combos, tiempo y récord ---------- */
 
 // Marcador: los puntos de las plantas superadas más los de la planta actual
 function dibujarPuntos() {
@@ -1892,6 +1929,32 @@ function guardarPuntosPlanta() {
   partida.tiempoCombo = 0;
   dibujarPuntos();
   dibujarCombo();
+}
+
+
+/* --- Tiempo: cuánto tardas en superar cada planta, contando los reintentos --- */
+
+// 83,47 segundos → «1:23,4» (minutos:segundos,décimas). Contamos en décimas enteras: así no hay
+// problemas con los decimales y el reloj nunca marca un tiempo que todavía no ha pasado
+function formatearTiempo(segundos) {
+  const decimas = Math.floor(segundos * 10);
+  const minutos = Math.floor(decimas / 600);
+  const segundosEnteros = Math.floor(decimas / 10) % 60;
+  return `${minutos}:${String(segundosEnteros).padStart(2, '0')},${decimas % 10}`;
+}
+
+// Reloj del marcador. Solo cambiamos el texto cuando cambia la décima: 10 veces por segundo en vez de 60
+function dibujarTiempo() {
+  const texto = formatearTiempo(partida.tiempoPlanta);
+  if (textoTiempo.textContent !== texto) {
+    textoTiempo.textContent = texto;
+  }
+}
+
+// Al superar una planta, su tiempo (con todos los reintentos) sale en el aviso y se suma al total
+function guardarTiempoPlanta() {
+  textoTiempoPlanta.textContent = formatearTiempo(partida.tiempoPlanta);
+  partida.tiempoTotal += partida.tiempoPlanta;
 }
 
 
@@ -2162,6 +2225,7 @@ function comprobarSalida(dt) {
 function superarPlanta() {
   detenerPartida();
   guardarPuntosPlanta();
+  guardarTiempoPlanta();
   const esLaUltima = partida.planta === PLANTAS.length - 1;
   botonSiguiente.textContent = esLaUltima ? 'Subir al trineo' : 'Siguiente planta';
   avisoPlanta.classList.add('visible');
@@ -2174,8 +2238,7 @@ function continuar() {
   }
   botonSiguiente.blur(); // así un Espacio o un Intro no lo vuelve a pulsar sin querer
   if (partida.planta < PLANTAS.length - 1) {
-    empezarPlanta(partida.planta + 1);
-    presentarPlanta();
+    entrarEnPlanta(partida.planta + 1);
   } else {
     avisoPlanta.classList.remove('visible');
     huirEnTrineo();
@@ -2213,6 +2276,7 @@ function terminarPartida(victoria) {
   partida.enMarcha = false;
   if (victoria) {
     const bonus = partida.vidas * PUNTOS_VIDA;
+    textoTiempoTotal.textContent = formatearTiempo(partida.tiempoTotal);
     textoResumenPlantas.textContent = partida.puntos;
     textoBonusVidas.textContent = `${partida.vidas} × ${PUNTOS_VIDA} = ${bonus}`;
     partida.puntos += bonus;
@@ -2242,6 +2306,10 @@ function fotograma(instante) {
   const dt = Math.min((instante - instanteAnterior) / 1000, 0.05);
   instanteAnterior = instante;
 
+  // El reloj solo avanza mientras juegas: con el aviso de «¡Mogged!» o de planta superada,
+  // o con la pestaña escondida, no hay fotogramas y se queda parado
+  partida.tiempoPlanta += dt;
+  dibujarTiempo();
   moverJugador(dt);
   apuntar();
   dibujarJugador();
@@ -2281,6 +2349,7 @@ function plantaElegida() {
 
 // Prepara una planta desde cero y pone el bucle en marcha.
 // Sirve para empezar, para reintentar después de un «¡Pillado!» y para pasar a la siguiente.
+// El reloj de la planta no se pone a 0 aquí, sino en entrarEnPlanta: al reintentar sigue contando
 function empezarPlanta(indice) {
   partida.planta = indice;
   textoPlanta.textContent = indice + 1;
@@ -2293,6 +2362,7 @@ function empezarPlanta(indice) {
   partida.tiempoCombo = 0;
   dibujarPuntos();
   dibujarCombo();
+  dibujarTiempo();
   partida.pillado = false;
   partida.salidaAbierta = false;
   partida.esperaAvisoSalida = 0;
@@ -2311,6 +2381,14 @@ function presentarPlanta() {
   animarUnaVez(cartelPlanta, 'visible');
 }
 
+// Entrar en una planta nueva (al empezar la partida o al pasar de planta, no al reintentar):
+// el reloj de la planta vuelve a 0 y sale el cartel con su nombre
+function entrarEnPlanta(indice) {
+  partida.tiempoPlanta = 0;
+  empezarPlanta(indice);
+  presentarPlanta();
+}
+
 // Al reintentar, la imagen da un tirón como una cinta de vídeo al rebobinarse
 function reintentarPlanta() {
   empezarPlanta(partida.planta);
@@ -2320,10 +2398,10 @@ function reintentarPlanta() {
 function empezarPartida() {
   partida.vidas = VIDAS;
   partida.puntos = 0;
+  partida.tiempoTotal = 0;
   dibujarVidas();
   mostrarPantalla('pantalla-juego');
-  empezarPlanta(plantaElegida());
-  presentarPlanta();
+  entrarEnPlanta(plantaElegida());
   reproducirMusica();
   // Hasta que se mueva el ratón, el duende mira hacia la derecha
   raton.x = partida.jugador.x + 1;

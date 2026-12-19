@@ -390,6 +390,15 @@ kbd {
   color: var(--color-dorado);
 }
 
+/* Reloj de la planta. VT323 tiene todos los números igual de anchos y min-width le guarda sitio,
+   así el marcador no se mueve mientras cuenta */
+.reloj {
+  display: inline-block;
+  min-width: 7ch;
+  text-align: right;
+  color: var(--color-cian);
+}
+
 /* Combo: aparece al encadenar dos KO. Debajo, una barra que se vacía con el tiempo que queda
    para seguirlo: JavaScript pone --tiempo-combo (de 1 a 0) y el CSS lo convierte en anchura */
 .combo {

@@ -51,6 +51,7 @@
     <section id="pantalla-juego" class="pantalla pantalla-juego" aria-label="Partida en curso">
       <header class="marcador">
         <p>Planta <span id="planta-actual">1</span>/3</p>
+        <p>Tiempo <span id="tiempo" class="reloj">0:00,0</span></p>
         <p class="vidas">Vidas
           <span class="corazon">♥</span>
           <span class="corazon">♥</span>
@@ -95,6 +96,7 @@
           <h2 id="titulo-planta"><span class="abre-exclamacion">¡</span>Planta superada!</h2>
           <p>Puntos de la planta: <span id="puntos-planta">0</span></p>
           <p>Total: <span id="puntos-total">0</span></p>
+          <p>Tiempo en la planta: <span id="tiempo-planta">0:00,0</span></p>
           <button id="boton-siguiente" class="boton" type="button">Siguiente planta</button>
         </section>
       </div>
@@ -114,6 +116,8 @@
       </div>
 
       <dl class="resumen">
+        <dt>Tiempo total</dt>
+        <dd id="tiempo-total">0:00,0</dd>
         <dt>Puntos de las plantas</dt>
         <dd id="resumen-plantas">0</dd>
         <dt>Bonus por vidas</dt>
