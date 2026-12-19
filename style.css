@@ -479,6 +479,25 @@ kbd {
   user-select: none;
 }
 
+/* Alarma: el borde de la zona de juego se enciende de rojo y late como la luz de una sirena.
+   Es una sombra interior (inset) en un ::after que tapa todo el mapa pero solo pinta los bordes.
+   Con z-index 4 queda encima de los personajes y debajo de la mira, los textos y los avisos */
+.zona-juego::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  box-shadow: inset 0 0 calc(var(--casilla) * 1.5) calc(var(--casilla) * 0.3) rgb(255 30 60 / 0.8);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.zona-juego.en-alarma::after {
+  opacity: 1;
+  animation: sirena 0.9s ease-in-out infinite alternate;
+}
+
 /* Temblor de pantalla al dejar a un vigilante fuera de combate */
 .zona-juego.temblor {
   animation: temblor 0.25s linear;
@@ -1605,7 +1624,8 @@ kbd {
   animation-duration: 0.5s;
 }
 
-.ficha.vigilante.alerta.andando::before {
+.ficha.vigilante.alerta.andando::before,
+.ficha.vigilante.buscando.andando::before {
   animation-duration: 0.26s;
 }
 
@@ -1635,8 +1655,11 @@ kbd {
   filter: drop-shadow(0 0 1px rgb(var(--color-luz))) drop-shadow(0 0 3px rgb(var(--color-luz) / 0.8));
 }
 
-/* Te ha visto: la luz se vuelve roja y parpadea */
-.ficha.vigilante.alerta {
+/* Te ha visto: la luz se vuelve roja y parpadea.
+   Con la alarma, los que van a por ti sin verte llevan la luz roja pero fija:
+   así el parpadeo sigue diciendo quién te está viendo (y el navegador repinta menos) */
+.ficha.vigilante.alerta,
+.ficha.vigilante.buscando {
   --color-luz: 255 51 85;
 }
 
@@ -1644,8 +1667,35 @@ kbd {
   animation: luz-alerta 0.3s ease-in-out infinite alternate;
 }
 
-/* Disparo: el duende retrocede un poco y sale un fogonazo de nieve por la boca del lanzador */
-.ficha.jugador.disparando::before {
+/* Láser de puntería: mientras un vigilante te apunta, una línea roja va desde la boca de su lanzanieves
+   (a una casilla de su centro) hasta ti. --laser es la distancia hasta el duende, en casillas.
+   Se va alargando y encendiendo durante el tiempo de puntería: cuando llega hasta ti, dispara */
+.laser {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(50% + var(--casilla));
+  width: calc(max(var(--laser, 0) - 1, 0) * var(--casilla));
+  height: 2px;
+  /* Centro casi blanco con brillo rojo: así se ve encima de la luz roja del vigilante y de los suelos claros */
+  background-color: #fff2f4;
+  box-shadow: 0 0 2px 1px rgb(255 51 85), 0 0 7px 1px rgb(255 51 85 / 0.8);
+  transform-origin: 0 50%;
+  opacity: 0;
+}
+
+/* Con la partida detenida (te han pillado o has superado la planta) no se ve ningún láser */
+.zona-juego.detenida .laser {
+  visibility: hidden;
+}
+
+.ficha.vigilante.apuntando .laser {
+  animation: apuntar var(--tiempo-punteria) linear forwards;
+}
+
+/* Disparo: el duende retrocede un poco y sale un fogonazo de nieve por la boca del lanzador.
+   Los vigilantes también retroceden al disparar */
+.ficha.jugador.disparando::before,
+.ficha.vigilante.disparando::before {
   animation: retroceso 0.15s ease-out;
 }
 
@@ -1754,6 +1804,11 @@ kbd {
   filter: drop-shadow(0 0 3px var(--color-cian));
 }
 
+/* Bolas de los vigilantes: con brillo rojo en vez de cian, para distinguirlas de las tuyas */
+.bola-nieve.enemiga {
+  filter: drop-shadow(0 0 2px var(--color-rojo)) drop-shadow(0 0 5px var(--color-rojo));
+}
+
 .salpicadura {
   --sprite: var(--sprite-salpicadura);
   --centro-x: 5.5;
@@ -1790,6 +1845,13 @@ kbd {
   color: var(--color-verde);
   text-shadow: 0 0 8px var(--color-verde), 2px 2px 0 #120e1a;
   animation-duration: 2.2s;
+}
+
+/* «¡Alarma!»: igual de largo, pero en rojo y más grande */
+.texto-flotante.texto-alarma {
+  font-size: calc(var(--casilla) * 1.1);
+  color: #ffe1e6;
+  text-shadow: 0 0 8px var(--color-rojo), 0 0 16px var(--color-rojo), 2px 2px 0 #120e1a;
 }
 
 /* --- Mira en pixel art (sustituye al puntero dentro del mapa) --- */
@@ -2099,6 +2161,26 @@ kbd {
 @keyframes luz-alerta {
   to {
     opacity: 0.55;
+  }
+}
+
+@keyframes apuntar {
+  from {
+    opacity: 0.25;
+    transform: scaleX(0.15);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sirena {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -2424,6 +2506,7 @@ kbd {
   .nuevo-record,
   .escena-huida::before,
   .ficha.vigilante.alerta::after,
+  .zona-juego.en-alarma::after,
   .zona-juego.temblor,
   .zona-juego.rebobinando {
     animation: none;
