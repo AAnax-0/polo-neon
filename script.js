@@ -16,7 +16,7 @@
    12. Bolas de nieve e impactos
    13. Vigilantes: patrulla, linterna, persecución, disparos y alarma
    14. Puntos, combos y récord
-   15. Música
+   15. Música y luces al ritmo
    16. Vidas, salida y paso de planta
    17. Bucle principal
    18. Arranque
@@ -527,6 +527,32 @@ const VOLUMEN_MUSICA = 0.4;        // de 0 a 1: la canción está masterizada mu
 const VOLUMEN_PILLADO = 0.35;      // al pillarte, la música baja a esta parte de su volumen
 const CLAVE_SILENCIO = 'polo-neon-silencio'; // en localStorage se guarda si la quieres silenciada
 
+// Ritmo de la canción. La analicé con librosa (una librería de Python para analizar audio):
+// va a 136 golpes por minuto todo el rato y el primer golpe suena a los 0,042 s.
+// Con eso y musica.currentTime sabemos en qué golpe va la canción en cada momento
+const GOLPES_POR_MINUTO = 136;
+const PRIMER_GOLPE = 0.042;        // segundos
+// Partes de la canción: [golpe en el que empieza, intensidad]. Intensidad: 0 tranquila, 1 media, 2 drop
+// y -1 el silencio de justo antes de cada drop (las luces se apagan para que el drop entre con más fuerza)
+const PARTES_CANCION = [
+  [0, 0],     // intro (0 s)
+  [72, 1],    // entran los platillos (31,8 s)
+  [160, -1],  // silencio (70,6 s)
+  [162, 2],   // primer drop (71,5 s)
+  [226, 0],   // parte tranquila (99,8 s)
+  [266, 1],   // vuelve a subir (117,4 s)
+  [350, -1],  // parón (154,5 s)
+  [356, 2],   // segundo drop (157,1 s)
+  [486, 1],   // baja un poco (214,5 s)
+  [530, 0],   // final (233,9 s)
+];
+
+// Luces de la planta
+const TONOS_LUZ = [310, 185, 45, 145, 265]; // colores en la rueda de color (HSL): rosa, cian, amarillo, verde y morado
+const TONO_ALARMA = 350;                    // rojo: con la alarma sonando, todas las luces se ponen rojas
+const GOLPES_POR_COLOR = [8, 4, 1];         // cada cuántos golpes cambia de color: tranquila, media y drop
+const FUERZA_LUZ = [0.12, 0.16, 0.2];      // opacidad de la luz (de 0 a 1): tranquila, media y drop
+
 // Vidas y salida
 const VIDAS = 3;                   // vidas para toda la partida
 const ESPERA_AVISO_SALIDA = 2;     // segundos entre dos «Faltan N vigilantes»
@@ -579,6 +605,7 @@ const botonJugar = document.getElementById('boton-jugar');
 const botonesRepetir = document.querySelectorAll('#boton-repetir-victoria, #boton-repetir-derrota');
 const musica = document.getElementById('musica');
 const botonMusica = document.getElementById('boton-musica');
+const luces = document.getElementById('luces');
 
 
 /* ---------- 5. Estado de la partida ---------- */
@@ -1000,6 +1027,7 @@ function dibujarMapa(planta) {
   dibujarSuelo(planta);
   dibujarAlfombras(planta);
   dibujarObjetos(planta);
+  prepararLuces(planta);
 }
 
 
@@ -1729,7 +1757,7 @@ function comprobarRecord(puntos) {
 }
 
 
-/* ---------- 15. Música ---------- */
+/* ---------- 15. Música y luces al ritmo ---------- */
 
 // Los navegadores no dejan que una página haga sonar nada hasta que el jugador hace clic o pulsa
 // una tecla: por eso la música empieza al pulsar «Jugar» y no al cargar la página.
@@ -1766,6 +1794,64 @@ function leerSilencio() {
   } catch {
     return false;
   }
+}
+
+/* --- Luces al ritmo de la música --- */
+
+// En qué punto del ritmo está la canción en un segundo concreto: número de golpe, fase dentro del golpe
+// (0 justo cuando suena, casi 1 justo antes del siguiente) y la parte de la canción en la que estamos
+function puntoDelRitmo(segundo) {
+  const golpes = ((segundo - PRIMER_GOLPE) * GOLPES_POR_MINUTO) / 60;
+  const golpe = Math.floor(golpes);
+  // La parte es la última de la lista que ya ha empezado (antes del primer golpe, la primera)
+  const parte = PARTES_CANCION.findLast(([inicio]) => golpe >= inicio) ?? PARTES_CANCION[0];
+  return { golpe, fase: golpes - golpe, inicioParte: parte[0], intensidad: parte[1] };
+}
+
+// La capa de luces solo tiene que teñir el edificio, no la nieve de fuera. Le ponemos una máscara:
+// un dibujo SVG con un rectángulo por cada tramo de casillas de dentro (se calcula una vez por planta)
+function prepararLuces(planta) {
+  const rectangulos = [];
+  planta.suelo.forEach((fila, f) => {
+    let inicio = null;
+    // El '*' del final cierra el último tramo de la fila
+    [...fila, '*'].forEach((letra, columna) => {
+      const dentro = SUELOS[letra] !== 'exterior';
+      if (dentro && inicio === null) {
+        inicio = columna;
+      } else if (!dentro && inicio !== null) {
+        rectangulos.push(`<rect x="${inicio}" y="${f}" width="${columna - inicio}" height="1"/>`);
+        inicio = null;
+      }
+    });
+  });
+  const ancho = planta.suelo[0].length;
+  const alto = planta.suelo.length;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${alto}" preserveAspectRatio="none">`
+    + `${rectangulos.join('')}</svg>`;
+  luces.style.setProperty('--mascara', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+}
+
+// Cada fotograma mira en qué golpe va la canción y, si toca, cambia el color de la capa de luces.
+// JavaScript solo calcula números y se los pasa al CSS en variables: --tono (el color) y --fuerza
+// (lo fuerte que es la luz en esa parte de la canción). El CSS es quien pinta
+function dibujarLuces() {
+  // Sin música (por ejemplo, si el navegador no la ha dejado sonar) no hay luces
+  luces.classList.toggle('encendidas', !musica.paused);
+  if (musica.paused) {
+    return;
+  }
+  const { golpe, inicioParte, intensidad } = puntoDelRitmo(musica.currentTime);
+  // En el silencio de antes de un drop, la sala se oscurece
+  luces.classList.toggle('apagon', intensidad === -1);
+  if (intensidad === -1) {
+    return;
+  }
+  // Cuántas veces ha cambiado de color desde que empezó esta parte: en los drops, en cada golpe
+  const cambiosDeColor = Math.floor((golpe - inicioParte) / GOLPES_POR_COLOR[intensidad]);
+  const tono = partida.alarma > 0 ? TONO_ALARMA : TONOS_LUZ[cambiosDeColor % TONOS_LUZ.length];
+  luces.style.setProperty('--tono', tono);
+  luces.style.setProperty('--fuerza', FUERZA_LUZ[intensidad]);
 }
 
 
@@ -1940,6 +2026,7 @@ function fotograma(instante) {
   dibujarMarcadorBolas();
   actualizarVigilantes(dt);
   actualizarAlarma(dt);
+  dibujarLuces();
   actualizarCombo(dt);
   comprobarSalida(dt);
 

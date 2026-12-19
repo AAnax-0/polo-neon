@@ -611,6 +611,33 @@ kbd {
   color: rgb(255 255 255 / 0.75);
 }
 
+/* Luces al ritmo de la música: una capa de color encima del suelo y debajo de los muebles y los personajes
+   (así no tiñe a nadie). JavaScript cambia --tono (el color) y --fuerza siguiendo el ritmo de la canción,
+   y --mascara (un dibujo SVG) la deja solo dentro del edificio.
+   Es un color casi transparente: tiñe el suelo sin tapar los dibujos.
+   (Probé mix-blend-mode: soft-light, que queda más vistoso, pero en ordenadores sin tarjeta gráfica
+   hacía que el juego fuera más lento, y la jugabilidad va primero) */
+.luces {
+  position: absolute;
+  inset: 0;
+  background-color: hsl(var(--tono, 310) 100% 60%);
+  mask-image: var(--mascara);
+  mask-size: 100% 100%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity; /* el navegador la pinta en una capa aparte: cambiar su opacidad es barato */
+}
+
+.luces.encendidas {
+  opacity: var(--fuerza, 0);
+}
+
+/* Silencio de antes de un drop: la sala se oscurece */
+.luces.encendidas.apagon {
+  background-color: #000;
+  opacity: 0.4;
+}
+
 /* Capa de los personajes, encima del mapa y de la decoración */
 .entidades {
   position: absolute;
@@ -2510,5 +2537,10 @@ kbd {
   .zona-juego.temblor,
   .zona-juego.rebobinando {
     animation: none;
+  }
+
+  /* Las luces de la música cambian de color poco a poco en vez de golpe */
+  .luces.encendidas {
+    transition: background-color 1.5s, opacity 1.5s;
   }
 }
