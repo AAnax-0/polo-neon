@@ -854,6 +854,32 @@ kbd {
   background: repeating-linear-gradient(45deg, var(--color-dorado) 0 6px, #3a2e00 6px 12px);
 }
 
+/* Pista de baile de la sala de disco: baldosas de cristal de colores.
+   En cada golpe JavaScript cambia --paso (de 0 a 3) y cada baldosa gira su color 90° en la rueda de color.
+   Para que la pista quede salpicada, cada baldosa empieza en un color distinto: la variante (v0, v1 o v2)
+   cambia con la fila y, como en un tablero de ajedrez, las baldosas pares van al color opuesto (180°).
+   :nth-child(even) cuenta las casillas del mapa: como cada fila tiene 32, las pares son las columnas impares */
+.casilla.baile {
+  --desfase: 0;
+  --opuesto: 0;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.4), transparent 45%),
+    hsl(calc(var(--paso, 0) * 90 + var(--desfase) + var(--opuesto)) 85% 55%);
+  box-shadow: inset 0 0 0 2px #120b20, inset 0 0 8px rgb(255 255 255 / 0.35);
+}
+
+.casilla.baile.v1 {
+  --desfase: 120;
+}
+
+.casilla.baile.v2 {
+  --desfase: 240;
+}
+
+.casilla.baile:nth-child(even) {
+  --opuesto: 180;
+}
+
 /* --- Muros y ventanas --- */
 /* Cada muro se dibuja con dos barras: ::before (horizontal) y ::after (vertical).
    Sin vecinas, las barras se quedan en el cuadradito del centro; con vecinas, se alargan hacia ellas. */
@@ -1577,6 +1603,110 @@ kbd {
   animation: saltar-dentro 0.35s 0.25s ease-out both;
 }
 
+/* --- Sala de disco --- */
+
+/* Cabina del DJ: mesa oscura con borde de neón y, en el centro, el mezclador
+   con tres deslizadores y dos lucecitas. Los dos platos son el ::before y el ::after */
+.pieza.cabina {
+  margin: calc(var(--casilla) * 0.06) 0;
+  border: 2px solid #120b20;
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, transparent 44%, #b4bacf 44% 45.5%, transparent 45.5% 49.3%, #b4bacf 49.3% 50.7%,
+      transparent 50.7% 54.5%, #b4bacf 54.5% 56%, transparent 56%) 0 70% / 100% 45% no-repeat,
+    radial-gradient(circle at 44% 22%, var(--color-verde) 0 3%, transparent 4%),
+    radial-gradient(circle at 56% 22%, var(--color-rosa) 0 3%, transparent 4%),
+    linear-gradient(90deg, transparent 39%, #3a3150 39% 61%, transparent 61%),
+    linear-gradient(#2d2440, #17121f);
+  box-shadow: 0 0 10px rgb(255 47 214 / 0.7), 2px 3px 0 rgb(0 0 0 / 0.4);
+}
+
+/* Platos: un disco de vinilo con surcos y una etiqueta de color que gira sin parar.
+   El puntito blanco de la etiqueta es lo que deja ver que el disco da vueltas */
+.pieza.cabina::before,
+.pieza.cabina::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: calc(var(--casilla) * 0.78);
+  aspect-ratio: 1;
+  margin-top: calc(var(--casilla) * -0.39);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 34%, #fff 0 5%, transparent 6%),
+    radial-gradient(circle, #120b20 0 6%, var(--etiqueta) 7% 28%, transparent 29%),
+    repeating-radial-gradient(circle, #15131c 0 2px, #34303f 2px 3px);
+  box-shadow: 0 0 0 2px #6a7088;
+  animation: girar 1.8s linear infinite;
+}
+
+.pieza.cabina::before {
+  --etiqueta: var(--color-rosa);
+  left: 5%;
+}
+
+.pieza.cabina::after {
+  --etiqueta: var(--color-cian);
+  right: 5%;
+}
+
+/* Altavoces: caja negra con un cono que late en cada golpe con --bote (de 0 a 1),
+   que JavaScript cambia en cada fotograma. Los altos (de dos casillas) llevan además un tweeter arriba */
+.pieza.altavoz {
+  margin: calc(var(--casilla) * 0.1);
+  border: 2px solid #0b0812;
+  border-radius: 4px;
+  background: linear-gradient(#2a2238, #17121f);
+  box-shadow: 0 0 8px rgb(255 47 214 / 0.55), 2px 3px 0 rgb(0 0 0 / 0.4);
+}
+
+.pieza.altavoz::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #8d93ad 0 16%, #1b1626 18% 44%, #3a3150 46% 70%,
+    #0b0812 72% 80%, #6a7088 82% 92%, transparent 94%);
+  transform: scale(calc(1 + var(--bote, 0) * 0.14));
+}
+
+.pieza.altavoz.vertical::after {
+  content: "";
+  position: absolute;
+  left: 32%;
+  right: 32%;
+  top: 10%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #d7dcef 0 30%, #1b1626 36% 70%, #6a7088 74% 92%, transparent 94%);
+}
+
+/* Bola de discoteca colgada del techo: la esfera de espejitos (::before) gira despacio
+   y el brillo (::after) se queda quieto, como si le diera siempre la misma luz */
+.pieza.bola-disco::before,
+.pieza.bola-disco::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+}
+
+.pieza.bola-disco::before {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 14%, rgb(18 11 32 / 0.45) 14% 17%),
+    repeating-linear-gradient(transparent 0 14%, rgb(18 11 32 / 0.45) 14% 17%),
+    radial-gradient(circle, #eef1ff, #9aa1c0 70%, #5c6280);
+  box-shadow: 0 0 12px rgb(255 255 255 / 0.55);
+  animation: girar 6s linear infinite;
+}
+
+.pieza.bola-disco::after {
+  background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.95) 0 6%, transparent 26%);
+}
+
 
 /* ---------- 10. Personajes, bolas y efectos (pixel art) ---------- */
 /* Todo lo que se mueve por el mapa es un .sprite: mide una casilla y se coloca con transform.
@@ -1791,6 +1921,27 @@ kbd {
   box-shadow: var(--sprite-estrellas);
   transform-origin: 6.5em 6.5em;
   animation: girar 1.2s linear infinite, aparecer 0.3s 0.35s both;
+}
+
+/* Duende DJ de la sala de disco: mira hacia la pista. En cada golpe JavaScript le cambia la postura
+   (.postura-2 y .postura-3: la mano derecha o la izquierda en el mezclador)
+   y --bote lo hace cabecear: crece un poco justo en el golpe */
+.ficha.dj {
+  --sprite: var(--sprite-dj);
+  z-index: 2;
+  filter: drop-shadow(0 0 3px rgb(255 47 214 / 0.75));
+}
+
+.ficha.dj.postura-2 {
+  --sprite: var(--sprite-dj2);
+}
+
+.ficha.dj.postura-3 {
+  --sprite: var(--sprite-dj3);
+}
+
+.ficha.dj::before {
+  transform: scale(calc(1 + var(--bote, 0) * 0.12));
 }
 
 /* --- Avisos de los vigilantes: «!» cuando te ven y «?» cuando te pierden --- */
@@ -2542,5 +2693,22 @@ kbd {
   /* Las luces de la música cambian de color poco a poco en vez de golpe */
   .luces.encendidas {
     transition: background-color 1.5s, opacity 1.5s;
+  }
+
+  /* La sala de disco se queda quieta: ni cabeceos, ni altavoces que laten, ni discos ni bola que giran,
+     y la pista cambia de color poco a poco */
+  .ficha.dj::before,
+  .pieza.altavoz::before {
+    transform: none;
+  }
+
+  .pieza.cabina::before,
+  .pieza.cabina::after,
+  .pieza.bola-disco::before {
+    animation: none;
+  }
+
+  .casilla.baile {
+    transition: background-color 1.5s;
   }
 }

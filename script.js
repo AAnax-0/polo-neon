@@ -48,6 +48,7 @@ const SUELOS = {
   'p': 'pista',     // pista de despegue del trineo
   'c': 'cinta',     // cinta transportadora (se puede pisar)
   's': 'salida',
+  'x': 'baile',     // pista de baile de la sala de disco
 };
 
 const OBJETOS = {
@@ -55,6 +56,7 @@ const OBJETOS = {
   // Personajes
   'J': 'jugador',
   'V': 'vigilante',
+  'j': 'dj',          // el duende DJ, en su sala de disco (cerrada: no se puede entrar)
   // Objetos sólidos
   'R': 'regalo',
   'G': 'saco',        // saco de juguetes
@@ -78,17 +80,20 @@ const OBJETOS = {
   'B': 'bidon',       // bidón de polvo mágico
   'I': 'caja',
   'Y': 'heno',        // bala de heno
+  'C': 'cabina',      // cabina del DJ con dos platos y un mezclador
+  'S': 'altavoz',
   // Detalles que se pisan
   'l': 'luz',
   'p': 'papeles',     // papel de regalo y lazos por el suelo
   'f': 'flecha',      // flecha pintada en el suelo
   'h': 'huellas',     // huellas en la nieve
   'g': 'guirnalda',   // guirnalda de luces sobre un muro
+  'o': 'bola-disco',  // bola de discoteca colgada del techo
 };
 
 // Objetos que se dibujan como una sola pieza aunque ocupen varias casillas seguidas
 const UNIBLES = ['banco', 'mesa', 'sofa', 'estanteria', 'taquillas', 'litera',
-                 'encimera', 'escritorio', 'trineo', 'guirnalda'];
+                 'encimera', 'escritorio', 'trineo', 'guirnalda', 'cabina', 'altavoz'];
 
 const PLANTAS = [
   {
@@ -96,11 +101,11 @@ const PLANTAS = [
     tema: 'taller',
     suelo: [
       '********************************',
-      '*##vv#####vv###vv###************',
-      '*#zzzzz#ddddddddddd#************',
-      '*#zzzzz#dddddddddddv************',
-      '*#zzzzzzdddddddddddv************',
-      '*#zzzzz#ddddddddddd#************',
+      '*##vv#####vv###vv#####vv###vv##*',
+      '*#zzzzz#ddddddddddd#nnnnnnnnnn#*',
+      '*#zzzzz#dddddddddddvnnnnnnnnnnv*',
+      '*#zzzzzzdddddddddddvxxxxxxxxxxv*',
+      '*#zzzzz#ddddddddddd#xxxxxxxxxx#*',
       '*###b#######bb########vv##vv###*',
       '*#bbbbbbbbbbbbbbbbbbbbbbbbbbbbv*',
       '*#bbbbbbbbbbbbbbbbbbbbbbbbbbbbv*',
@@ -116,11 +121,11 @@ const PLANTAS = [
     ],
     objetos: [
       '..P...........P.................',
-      '..ggggg.ggggggggggg......P......',
-      '..K.JlR.AR.......l....P......P..',
-      '..K......TTTT.TTT.....h.N.......',
-      '..........l..V.......F.h..P.....',
-      '..p..OO.R...p..UUUH....h....F.P.',
+      '..ggggg.ggggggggggg..gggggggg...',
+      '..K.JlR.AR.......l..S...j....S..',
+      '..K......TTTT.TTT...S..CCC...S..',
+      '..........l..V..........o.......',
+      '..p..OO.R...p..UUUH.............',
       '....................ggggggggggg.',
       '..A...........p..........l...A..',
       '.........l.......l..ff.....p....',
@@ -156,11 +161,11 @@ const PLANTAS = [
       '*#nnnnn#hcccccccccccccccccccchv*',
       '*#nnnnn#hhhhhhhhhhhhhhhhhhhhhh#*',
       '*##vv######h#####h######hh#####*',
-      '*******#aaaaaaa#dddd#hhhhhhhhh#*',
-      '*******vaaaaaaa#dddd#hhhhhhhhhv*',
-      '*******vaaaaaaa#dddddhhhhhhhssv*',
-      '*******#aaaaaaa#dddd#hhhhhhhss#*',
-      '*******###vv#####vv####vv######*',
+      '*#nnnnn#aaaaaaa#dddd#hhhhhhhhh#*',
+      '*vnnnnnvaaaaaaa#dddd#hhhhhhhhhv*',
+      '*vxxxxxvaaaaaaa#dddddhhhhhhhssv*',
+      '*#xxxxx#aaaaaaa#dddd#hhhhhhhss#*',
+      '*##vv#####vv#####vv####vv######*',
       '********************************',
     ],
     objetos: [
@@ -176,11 +181,11 @@ const PLANTAS = [
       '..K..E......R.....R......R......',
       '..K..E..II...V.....RR...........',
       '..........................gggg..',
-      '.....P..EE.p..A.WW.W..II.p.RR...',
-      '..P.F.....DDD.........II.lV.....',
-      '.P.h.......l.V....l......ff.....',
-      '.h..P...OO....R...UU..GG.B......',
-      '..N..h..ggggggg.................',
+      '..S.j.S.EE.p..A.WW.W..II.p.RR...',
+      '..SCCCS...DDD.........II.lV.....',
+      '....o......l.V....l......ff.....',
+      '........OO....R...UU..GG.B......',
+      '........ggggggg.................',
       '.............P............P.....',
     ],
     alfombras: [
@@ -199,11 +204,11 @@ const PLANTAS = [
       '*#mmmmmmm#hhhhhhhhhhhhhhhhv*****',
       '*#mmmmmmm#ppppppppssppppppvppppp',
       '*####m####ppppppppssppppppvppppp',
-      '*#nnnnnnn#hhhhhhhhhhhhhhhhv*****',
-      '*vnnnnnnnnhhhhhhhhhhhhhhhhv*****',
-      '*vnnnnnnn#hhhhhhhhhhhhhhhh#*****',
-      '*#nnnnnnn#hhhhhhhhhhhhhhhh#*****',
-      '*###b#######mm#########h###vv##*',
+      '*#nnnnnnn#hhhhhhhhhhhhhhhhv#vv##',
+      '*vnnnnnnnnhhhhhhhhhhhhhhhhvnnnn#',
+      '*vnnnnnnn#hhhhhhhhhhhhhhhh#xxxxv',
+      '*#nnnnnnn#hhhhhhhhhhhhhhhh#xxxx#',
+      '*###b#######mm#########h###vv###',
       '*#bbbbbb#mmmmmmmmmm#hhhhhhhhhh#*',
       '*vbbbbbbbmmmmmmmmmm#hhhhhhhhhh#*',
       '*vbbbbbb#mmmmmmmmmmmhhhhhhhhhh#*',
@@ -219,10 +224,10 @@ const PLANTAS = [
       '...p.V........l....p..l.....F.F.',
       '..G.....Y...f..f....ZZZZ........',
       '............f..f....ZZZZ........',
-      '...DDDD.....V....l..........F.F.',
-      '....l......p...MMM...V.......h..',
-      '......V.K..GR...........BI.N.P..',
-      '..XX....K..RG..................P',
+      '...DDDD.....V....l..............',
+      '....l......p...MMM...V.....Sj.S.',
+      '......V.K..GR...........BI.CCC..',
+      '..XX....K..RG...............o...',
       '................................',
       '..K..L.R..l.......B..EEEE....G..',
       '..K.lL....MMM..MM.......l....R..',
@@ -249,6 +254,7 @@ const PALETA = {
   'C': '#2a8db3', // cian oscuro
   'F': '#6a7088', // metal oscuro
   'G': '#1f8a47', // verde en sombra
+  'M': '#4f22b8', // morado oscuro
   'R': '#a3162f', // rojo oscuro
   'S': '#cf9268', // piel en sombra
   'U': '#1c2150', // uniforme oscuro
@@ -259,6 +265,7 @@ const PALETA = {
   'g': '#43d673', // verde del gorro
   'k': '#120e1a', // contorno
   'l': '#fff6c0', // luz de la linterna
+  'm': '#8b4dff', // morado
   'n': '#5a3418', // botas, pelo y saco
   'p': '#ff2fd6', // rosa neón
   'r': '#ee3350', // rojo
@@ -437,6 +444,63 @@ const SPRITES = {
     '.kykkkkkkykkkkkkkkkkkykkkkkkkyk...',
     '..kyyyyyyyyyyyyyyyyyyyyyyyyyyk....',
     '...kkkkkkkkkkkkkkkkkkkkkkkkkk.....',
+  ],
+  // duende DJ de la sala de disco, con cascos: una mano en cada plato
+  dj: [
+    '.........................',
+    '.......kkk.....k.........',
+    '.....kkpppkkkkksk........',
+    '....kMMpppmmmmmsk........',
+    '....kMwwkwkkkkkk.........',
+    '...kMwggkgwk.............',
+    '.kkkwgGGkggwk............',
+    'kwwgggGGkggwsk...........',
+    'kWwgggGGkggwsk...........',
+    '.kkkwgGGkggwk............',
+    '...kMwggkgwk.............',
+    '....kMwwkwkkkkkk.........',
+    '....kMMpppmmmmmsk........',
+    '.....kkpppkkkkksk........',
+    '.......kkk.....k.........',
+    '.........................',
+  ],
+  // duende DJ con la mano derecha en el mezclador
+  dj2: [
+    '.........................',
+    '.......kkk...............',
+    '.....kkpppk..............',
+    '....kMMpppk..............',
+    '....kMwwkwmkk............',
+    '...kMwggkgwmmkkk.........',
+    '.kkkwgGGkggwkmmsk........',
+    'kwwgggGGkggwskksk........',
+    'kWwgggGGkggwsk.k.........',
+    '.kkkwgGGkggwk............',
+    '...kMwggkgwk.............',
+    '....kMwwkwkkkkkk.........',
+    '....kMMpppmmmmmsk........',
+    '.....kkpppkkkkksk........',
+    '.......kkk.....k.........',
+    '.........................',
+  ],
+  // duende DJ con la mano izquierda en el mezclador (las posturas cambian en cada golpe)
+  dj3: [
+    '.........................',
+    '.......kkk.....k.........',
+    '.....kkpppkkkkksk........',
+    '....kMMpppmmmmmsk........',
+    '....kMwwkwkkkkkk.........',
+    '...kMwggkgwk.............',
+    '.kkkwgGGkggwk............',
+    'kwwgggGGkggwsk.k.........',
+    'kWwgggGGkggwskksk........',
+    '.kkkwgGGkggwkmmsk........',
+    '...kMwggkgwmmkkk.........',
+    '....kMwwkwmkk............',
+    '....kMMpppk..............',
+    '.....kkpppk..............',
+    '.......kkk...............',
+    '.........................',
   ],
 };
 
@@ -633,6 +697,10 @@ const partida = {
   recarga: 0,      // segundos acumulados para la siguiente bola
   esperaDisparo: 0, // segundos que faltan para poder volver a disparar
   alarma: 0,       // segundos que le quedan a la alarma (0: apagada)
+  dj: null,        // ficha del duende DJ de la sala de disco
+  altavoces: [],   // altavoces de la sala de disco
+  pista: [],       // baldosas de la pista de baile
+  pasoPista: null, // combinación de colores que tiene ahora la pista (de 0 a 3)
   distancias: new Map(), // mapas de distancias ya calculados en esta planta (ver distanciasHasta)
 };
 
@@ -988,6 +1056,10 @@ function dibujarObjetos(planta) {
         partida.vigilantes.push(crearVigilante(fila, columna, partida.vigilantes.length));
         continue;
       }
+      if (tipo === 'dj') {
+        partida.dj = crearFicha('dj', fila, columna, Math.PI / 2); // mira hacia abajo, a la pista
+        continue;
+      }
 
       let medida = { alto: 1, ancho: 1 };
       if (UNIBLES.includes(tipo)) {
@@ -1018,6 +1090,7 @@ function dibujarMapa(planta) {
   partida.vigilantes = [];
   partida.proyectiles = [];
   partida.distancias = new Map(); // los mapas de distancias de la planta anterior ya no sirven
+  partida.dj = null;
 
   // Borramos la planta anterior, si la había
   capaMapa.innerHTML = '';
@@ -1028,6 +1101,7 @@ function dibujarMapa(planta) {
   dibujarAlfombras(planta);
   dibujarObjetos(planta);
   prepararLuces(planta);
+  prepararDisco();
 }
 
 
@@ -1854,6 +1928,48 @@ function dibujarLuces() {
   luces.style.setProperty('--fuerza', FUERZA_LUZ[intensidad]);
 }
 
+/* --- Sala de disco --- */
+
+// Guarda los altavoces y las baldosas de la pista para no tener que buscarlos en cada fotograma
+function prepararDisco() {
+  partida.altavoces = [...capaDecoracion.querySelectorAll('.altavoz')];
+  partida.pista = [...capaMapa.querySelectorAll('.baile')];
+  partida.pasoPista = null;
+}
+
+// En cada compás de 4 golpes, el DJ pone las manos en los platos, lleva la derecha al mezclador,
+// vuelve a los platos y lleva la izquierda: así parece que está mezclando
+const POSTURAS_DJ = [1, 2, 1, 3];
+
+// La sala de disco también va al ritmo: en cada golpe el DJ cambia de postura y cabecea,
+// los altavoces laten y la pista de baile cambia de colores. En el silencio de antes de un drop se para todo.
+// --bote vale 1 justo al sonar el golpe y baja hasta 0 antes del siguiente: el CSS lo usa para el cabeceo y el latido
+function animarDisco() {
+  if (!partida.dj) {
+    return;
+  }
+  const { golpe, fase, intensidad } = puntoDelRitmo(musica.currentTime);
+  const bailando = !musica.paused && intensidad !== -1;
+  // Número de golpe dentro del compás, de 0 a 3. El «+ 4» evita un resto negativo antes del primer golpe
+  // (en JavaScript, -1 % 4 vale -1)
+  const paso = ((golpe % 4) + 4) % 4;
+  const bote = bailando ? ((1 - fase) ** 2).toFixed(3) : 0;
+  const postura = bailando ? POSTURAS_DJ[paso] : 1;
+  partida.dj.style.setProperty('--bote', bote);
+  partida.dj.classList.toggle('postura-2', postura === 2);
+  partida.dj.classList.toggle('postura-3', postura === 3);
+  for (const altavoz of partida.altavoces) {
+    altavoz.style.setProperty('--bote', bote);
+  }
+  // La pista tiene 4 combinaciones de colores y pasa a la siguiente en cada golpe
+  if (bailando && paso !== partida.pasoPista) {
+    partida.pasoPista = paso;
+    for (const baldosa of partida.pista) {
+      baldosa.style.setProperty('--paso', paso);
+    }
+  }
+}
+
 
 /* ---------- 16. Vidas, salida y paso de planta ---------- */
 
@@ -2027,6 +2143,7 @@ function fotograma(instante) {
   actualizarVigilantes(dt);
   actualizarAlarma(dt);
   dibujarLuces();
+  animarDisco();
   actualizarCombo(dt);
   comprobarSalida(dt);
 
