@@ -417,6 +417,53 @@ kbd {
   box-shadow: 0 0 6px var(--color-dorado);
 }
 
+/* Botón de la música: una nota (♪) dentro de un círculo. VT323 no tiene ese carácter,
+   así que usamos una fuente de símbolos del sistema */
+.boton-musica {
+  position: relative;
+  width: 2.3rem;
+  height: 2.3rem;
+  padding: 0;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--color-cian);
+  text-shadow: 0 0 8px var(--color-cian);
+  background-color: transparent;
+  border: 2px solid rgb(34 229 255 / 0.6);
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    background-color var(--duracion-rapida),
+    color var(--duracion-rapida),
+    opacity var(--duracion-rapida);
+}
+
+.boton-musica:hover,
+.boton-musica:focus-visible {
+  color: var(--color-fondo);
+  text-shadow: none;
+  background-color: var(--color-cian);
+  outline: none;
+}
+
+/* Silenciada (aria-pressed="true"): más apagada y tachada con una raya roja */
+.boton-musica[aria-pressed="true"] {
+  opacity: 0.6;
+}
+
+.boton-musica[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 12%;
+  right: 12%;
+  height: 2px;
+  background-color: var(--color-rojo);
+  box-shadow: 0 0 6px var(--color-rojo);
+  transform: rotate(-45deg);
+}
+
 /* Al sumar puntos o subir el combo, el número da un salto */
 .sube {
   animation: subir-marcador 0.35s ease-out;

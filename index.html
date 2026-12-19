@@ -41,6 +41,8 @@
           <dd>Lanzar una bola de nieve</dd>
           <dt><kbd>R</kbd></dt>
           <dd>Reintentar la planta</dd>
+          <dt><kbd>M</kbd></dt>
+          <dd>Silenciar la música</dd>
         </dl>
       </section>
     </section>
@@ -61,6 +63,9 @@
         </p>
         <p><span id="puntos" class="puntos">0</span> pts</p>
         <p id="combo" class="combo">Combo x2</p>
+        <!-- aria-pressed="true" significa «música silenciada» -->
+        <button id="boton-musica" class="boton-musica" type="button" aria-pressed="false"
+                aria-label="Silenciar la música" title="Silenciar la música (M)">♪</button>
       </header>
 
       <!-- Zona de juego: el mapa (casillas) y, encima, la decoración, los personajes, la mira y los avisos -->
@@ -78,7 +83,7 @@
         </div>
 
         <section id="aviso-pillado" class="aviso aviso-pillado" aria-labelledby="titulo-pillado">
-          <h2 id="titulo-pillado"><span class="abre-exclamacion">¡</span>Pillado!</h2>
+          <h2 id="titulo-pillado"><span class="abre-exclamacion">¡</span>Mogged!</h2>
           <p id="vidas-restantes">Te quedan 2 vidas</p>
           <p id="puntos-perdidos" class="detalle" hidden>Pierdes los 0 puntos de esta planta</p>
           <p id="pista-reintentar">Pulsa <kbd>R</kbd> para reintentar</p>
@@ -93,7 +98,7 @@
       </div>
 
       <footer class="ayuda">
-        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> moverte · Ratón apuntar · Clic lanzar · <kbd>R</kbd> reintentar</p>
+        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> moverte · Ratón apuntar · Clic lanzar · <kbd>R</kbd> reintentar · <kbd>M</kbd> música</p>
       </footer>
     </section>
 
@@ -139,5 +144,8 @@
   <footer class="creditos">
     <p>Álvaro González Medina · DAM · Jornada de Interciclo</p>
   </footer>
+
+  <!-- Música de fondo: sin el atributo controls no se ve; empieza a sonar al pulsar «Jugar» -->
+  <audio id="musica" src="assets/audio/musica-fondo.mp3" preload="auto" loop></audio>
 </body>
 </html>

@@ -16,9 +16,10 @@
    12. Bolas de nieve e impactos
    13. Vigilantes: patrulla, linterna y persecución
    14. Puntos, combos y récord
-   15. Vidas, salida y paso de planta
-   16. Bucle principal
-   17. Arranque
+   15. Música
+   16. Vidas, salida y paso de planta
+   17. Bucle principal
+   18. Arranque
    ========================================================== */
 
 'use strict';
@@ -509,6 +510,11 @@ const PUNTOS_VIDA = 300;           // por cada vida que te quede al escapar
 const VENTANA_COMBO = 5;           // segundos que tienes para el siguiente KO del combo
 const CLAVE_RECORD = 'polo-neon-record'; // nombre con el que se guarda el récord en localStorage
 
+// Música
+const VOLUMEN_MUSICA = 0.4;        // de 0 a 1: la canción está masterizada muy alta
+const VOLUMEN_PILLADO = 0.35;      // al pillarte, la música baja a esta parte de su volumen
+const CLAVE_SILENCIO = 'polo-neon-silencio'; // en localStorage se guarda si la quieres silenciada
+
 // Vidas y salida
 const VIDAS = 3;                   // vidas para toda la partida
 const ESPERA_AVISO_SALIDA = 2;     // segundos entre dos «Faltan N vigilantes»
@@ -559,6 +565,8 @@ const lineasRecord = document.querySelectorAll('.record-final');      // «Réco
 const botonSiguiente = document.getElementById('boton-siguiente');
 const botonJugar = document.getElementById('boton-jugar');
 const botonesRepetir = document.querySelectorAll('#boton-repetir-victoria, #boton-repetir-derrota');
+const musica = document.getElementById('musica');
+const botonMusica = document.getElementById('boton-musica');
 
 
 /* ---------- 5. Estado de la partida ---------- */
@@ -914,6 +922,10 @@ document.addEventListener('keydown', (evento) => {
   // evento.repeat es true si la tecla se ha quedado pulsada: así solo cuenta la primera pulsación
   if (evento.code === 'KeyR' && partida.pillado && !evento.repeat) {
     reintentarPlanta();
+  }
+  // La M silencia la música o la vuelve a activar, en cualquier pantalla
+  if (evento.code === 'KeyM' && !evento.repeat) {
+    alternarMusica();
   }
 });
 
@@ -1473,7 +1485,47 @@ function comprobarRecord(puntos) {
 }
 
 
-/* ---------- 15. Vidas, salida y paso de planta ---------- */
+/* ---------- 15. Música ---------- */
+
+// Los navegadores no dejan que una página haga sonar nada hasta que el jugador hace clic o pulsa
+// una tecla: por eso la música empieza al pulsar «Jugar» y no al cargar la página.
+// play() devuelve una promesa; si el navegador no deja reproducir, catch evita un error en la consola
+function reproducirMusica() {
+  musica.volume = VOLUMEN_MUSICA;
+  musica.play().catch(() => {});
+}
+
+// Cuando te pillan, la música baja de volumen hasta que vuelves a intentarlo
+function bajarMusica(bajar) {
+  musica.volume = bajar ? VOLUMEN_MUSICA * VOLUMEN_PILLADO : VOLUMEN_MUSICA;
+}
+
+// Silencia la música (o la vuelve a activar) y se acuerda de tu elección con localStorage, como el récord.
+// aria-pressed="true" en el botón indica a los lectores de pantalla (y al CSS) que está silenciada
+function ponerSilencio(silencio) {
+  musica.muted = silencio;
+  botonMusica.setAttribute('aria-pressed', silencio);
+  try {
+    localStorage.setItem(CLAVE_SILENCIO, silencio);
+  } catch {
+    // sin localStorage, el silencio solo dura hasta que cierres la página
+  }
+}
+
+function alternarMusica() {
+  ponerSilencio(!musica.muted);
+}
+
+function leerSilencio() {
+  try {
+    return localStorage.getItem(CLAVE_SILENCIO) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+
+/* ---------- 16. Vidas, salida y paso de planta ---------- */
 
 // Corazones del marcador: los de las vidas perdidas se quedan apagados
 function dibujarVidas() {
@@ -1492,6 +1544,7 @@ function detenerPartida() {
 // Un vigilante te ha alcanzado: pierdes una vida
 function pillar(vigilante) {
   detenerPartida();
+  bajarMusica(true);
   partida.vidas--;
   dibujarVidas();
   partida.jugador.ficha.classList.add('pillado');
@@ -1614,7 +1667,7 @@ function terminarPartida(victoria) {
 }
 
 
-/* ---------- 16. Bucle principal ---------- */
+/* ---------- 17. Bucle principal ---------- */
 /* requestAnimationFrame llama a fotograma() antes de cada fotograma (unas 60 veces por segundo).
    dt son los segundos desde el fotograma anterior: al multiplicar la velocidad por dt,
    el duende va igual de rápido en un ordenador lento que en uno rápido. */
@@ -1656,7 +1709,7 @@ function arrancarBucle() {
 }
 
 
-/* ---------- 17. Arranque ---------- */
+/* ---------- 18. Arranque ---------- */
 
 // Para probar una planta concreta, abre la página con ?planta=2 o ?planta=3 al final de la dirección
 function plantaElegida() {
@@ -1682,6 +1735,7 @@ function empezarPlanta(indice) {
   partida.salidaAbierta = false;
   partida.esperaAvisoSalida = 0;
   zonaJuego.classList.remove('detenida', 'salida-abierta', 'huyendo');
+  bajarMusica(false);
   avisoPillado.classList.remove('visible');
   avisoPlanta.classList.remove('visible');
   arrancarBucle();
@@ -1707,6 +1761,7 @@ function empezarPartida() {
   mostrarPantalla('pantalla-juego');
   empezarPlanta(plantaElegida());
   presentarPlanta();
+  reproducirMusica();
   // Hasta que se mueva el ratón, el duende mira hacia la derecha
   raton.x = partida.jugador.x + 1;
   raton.y = partida.jugador.y;
@@ -1720,3 +1775,5 @@ capaEntidades.style.setProperty('--apertura', Math.tan(ANGULO_VISION));
 botonJugar.addEventListener('click', empezarPartida);
 botonSiguiente.addEventListener('click', continuar);
 botonesRepetir.forEach((boton) => boton.addEventListener('click', empezarPartida));
+botonMusica.addEventListener('click', alternarMusica);
+ponerSilencio(leerSilencio()); // si la última vez la silenciaste, sigue silenciada
