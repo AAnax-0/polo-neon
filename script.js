@@ -565,6 +565,10 @@ const TIEMPO_REACCION = 0.4;       // segundos que tarda en salir corriendo cuan
 const TIEMPO_OLVIDO = 0.5;         // segundos sin verte que aguanta antes de darte por perdido
 const DISTANCIA_ALCANCE = 0.7;     // a esta distancia un vigilante que te persigue te pilla
 const ALTURA_AVISO = 0.9;          // casillas por encima del vigilante a las que sale el «!» o el «?»
+const TIEMPO_VIGILANCIA = 4;       // segundos que mira a su alrededor donde te perdió antes de volver a su puesto
+const DISTANCIA_PERSONAL = 0.8;    // si un vigilante quieto tiene a otro más cerca que esto, se aparta (así no se amontonan)
+const VELOCIDAD_APARTARSE = 0.8;   // casillas por segundo a las que se apartan (menos que andando: así se les adelanta)
+const DISTANCIA_COMPANERO = 6;     // casillas: a esta distancia o menos, y sin paredes en medio, ve caer a un compañero
 
 // Disparos de los vigilantes
 const VELOCIDAD_BOLA_VIGILANTE = 7;   // casillas por segundo (las del duende van a 12): se pueden esquivar
@@ -689,7 +693,7 @@ const partida = {
   columnas: 0,
   solidas: [],   // solidas[fila][columna] vale true si en esa casilla no se puede entrar
   jugador: null, // { x, y, angulo, ficha }: x e y son el centro del duende, en casillas
-  vigilantes: [], // { x, y, angulo, ko, ficha, estado, ruta, destino, espera… } (ver crearVigilante)
+  vigilantes: [], // { x, y, angulo, ko, ficha, estado, puesto, ruta, destino… } (ver crearVigilante)
   // Bolas de nieve en vuelo: { x, y, dx, dy, velocidad, recorrido, tirador, elemento }.
   // tirador es el vigilante que la ha lanzado (null si la ha lanzado el duende)
   proyectiles: [],
@@ -1259,9 +1263,10 @@ function dejarKO(vigilante, bola) {
   // Se gira hacia el lado del que venía la bola y el CSS lo hace caer de espaldas
   vigilante.angulo = Math.atan2(-bola.dy, -bola.dx);
   situar(vigilante.ficha, vigilante.x, vigilante.y, vigilante.angulo);
-  vigilante.ficha.classList.remove('andando', 'alerta', 'buscando', 'apuntando');
+  vigilante.ficha.classList.remove('andando', 'alerta', 'buscando', 'sospecha', 'apuntando');
   vigilante.ficha.classList.add('ko');
   vigilante.radio = 0; // si estaba avisando por radio, ya no llega a dar la alarma
+  avisarCompaneros(vigilante);
   puntuarKO(vigilante);
   animarUnaVez(zonaJuego, 'temblor');
   if (quedanVigilantes() === 0) {
@@ -1372,14 +1377,17 @@ function crearVigilante(fila, columna, numero) {
     angulo,
     ficha,
     ko: false,
-    estado: 'patrulla',   // 'patrulla', 'persecucion' o 'busqueda'
+    estado: 'patrulla',   // 'patrulla', 'persecucion', 'busqueda', 'vigilancia' o 'vuelta'
+    puesto: { x, y, ruta, angulo }, // dónde empieza: es adonde vuelve cuando deja de buscarte
     ruta,                 // null si vigila sin moverse
     destino,              // extremo de la ruta hacia el que camina ('a' o 'b')
     espera: (numero % 3) * 0.5, // segundos parado (al empezar, 0, 0,5 o 1 para no ir sincronizados)
     anguloBase: angulo,   // hacia dónde vigila cuando no tiene ruta
     mirada: 0,            // 0 al frente, 1 a un lado, 2 al frente, 3 al otro lado
     reaccion: 0,          // segundos que le quedan para salir corriendo después de verte
-    ultimaVista: null,    // dónde vio al duende por última vez
+    ultimaVista: null,    // dónde vio al duende por última vez (o adónde va a mirar)
+    tiempoVigilancia: 0,  // segundos que le quedan mirando a su alrededor antes de volver a su puesto
+    sospecha: false,      // true si ha visto caer a un compañero: luz naranja y mira también detrás de él
     tiempoSinVerte: 0,    // segundos que lleva persiguiéndote sin verte
     atascado: 0,          // segundos que lleva sin poder avanzar
     radio: 0,             // segundos que le quedan para dar la alarma por radio (0: no está avisando)
@@ -1493,16 +1501,19 @@ function avisar(vigilante, tipo) {
   vigilante.aviso = crearEfecto('sprite ' + tipo, vigilante.x, vigilante.y - ALTURA_AVISO);
 }
 
-// Sin ruta: vigila sin moverse mirando al frente, a un lado, al frente y al otro lado
+// Vigila sin moverse mirando al frente, a un lado, al frente y al otro lado.
+// Si sospecha algo (ha visto caer a un compañero), mira también detrás de él y el doble de rápido:
+// la luz da la vuelta completa, así que no hay ningún lado seguro
 function vigilar(vigilante, dt) {
   vigilante.ficha.classList.remove('andando');
+  const deprisa = vigilante.sospecha;
   vigilante.espera += dt;
-  if (vigilante.espera > TIEMPO_MIRADA) {
+  if (vigilante.espera > (deprisa ? TIEMPO_MIRADA / 2 : TIEMPO_MIRADA)) {
     vigilante.espera = 0;
     vigilante.mirada = (vigilante.mirada + 1) % 4;
   }
-  const giros = [0, Math.PI / 2, 0, -Math.PI / 2];
-  girarHacia(vigilante, vigilante.anguloBase + giros[vigilante.mirada], VELOCIDAD_GIRO / 2, dt);
+  const giros = deprisa ? [0, Math.PI / 2, Math.PI, -Math.PI / 2] : [0, Math.PI / 2, 0, -Math.PI / 2];
+  girarHacia(vigilante, vigilante.anguloBase + giros[vigilante.mirada], deprisa ? VELOCIDAD_GIRO : VELOCIDAD_GIRO / 2, dt);
 }
 
 // Patrulla: va y viene por su ruta y en cada extremo se para PAUSA_EXTREMO segundos mientras se da la vuelta
@@ -1539,27 +1550,107 @@ function perseguir(vigilante, dt) {
 }
 
 // Búsqueda: va hasta donde te vio por última vez (con la alarma sonando, corriendo y aunque esté en otra sala)
-// mirando hacia donde anda, y al llegar se queda ahí vigilando
+// mirando hacia donde anda. Se da por llegado a media casilla del sitio: si van varios al mismo punto,
+// así no se pelean por pisar justo el centro (ver separarVigilantes)
 function buscar(vigilante, dt) {
   const { x, y } = vigilante.ultimaVista;
   const paso = siguientePaso(vigilante, x, y);
   girarHacia(vigilante, Math.atan2(paso.y - vigilante.y, paso.x - vigilante.x), VELOCIDAD_GIRO * 2, dt);
   const velocidad = partida.alarma > 0 ? VELOCIDAD_PERSECUCION : VELOCIDAD_PATRULLA * 1.5;
-  if (caminarHacia(vigilante, paso.x, paso.y, velocidad, dt) && paso.directo) {
-    vigilante.estado = 'patrulla';
-    vigilante.ruta = null;
+  if (caminarHacia(vigilante, paso.x, paso.y, velocidad, dt, paso.directo ? 0.5 : 0.05) && paso.directo) {
+    vigilante.estado = 'vigilancia';
+    vigilante.tiempoVigilancia = TIEMPO_VIGILANCIA;
     vigilante.anguloBase = vigilante.angulo;
     vigilante.mirada = 1; // lo primero que hace es mirar a un lado
     vigilante.espera = 0;
   }
 }
 
+// Vigilancia: ya ha llegado y mira a su alrededor. Pasados TIEMPO_VIGILANCIA segundos vuelve a su puesto.
+// Con la alarma sonando no se va: espera a que se acabe y vuelven todos a la vez (ver ordenarVuelta)
+function vigilarZona(vigilante, dt) {
+  vigilar(vigilante, dt);
+  if (partida.alarma > 0) {
+    return;
+  }
+  vigilante.tiempoVigilancia -= dt;
+  if (vigilante.tiempoVigilancia <= 0) {
+    vigilante.estado = 'vuelta';
+  }
+}
+
+// Vuelta: anda tranquilo hasta su puesto (con el mapa de distancias, como en la búsqueda)
+// y, al llegar, sigue patrullando como al principio de la planta
+function volver(vigilante, dt) {
+  const { x, y } = vigilante.puesto;
+  const paso = siguientePaso(vigilante, x, y);
+  girarHacia(vigilante, Math.atan2(paso.y - vigilante.y, paso.x - vigilante.x), VELOCIDAD_GIRO, dt);
+  if (caminarHacia(vigilante, paso.x, paso.y, VELOCIDAD_PATRULLA, dt, paso.directo ? 0.2 : 0.05) && paso.directo) {
+    vigilante.estado = 'patrulla';
+    vigilante.ruta = vigilante.puesto.ruta;
+    vigilante.anguloBase = vigilante.puesto.angulo;
+    vigilante.mirada = 0;
+    vigilante.espera = 0;
+    vigilante.sospecha = false;
+  }
+}
+
+// Los vigilantes que están vigilando (quietos) se apartan de cualquier compañero que tengan demasiado cerca
+// (con moverConChoques, así nadie se mete en una pared). Sin esto se amontonan en la misma casilla,
+// por ejemplo cuando llegan todos a la vez a donde sonó la alarma.
+// Los que andan no se apartan: si los que ya han llegado empujaran al que llega, este nunca
+// alcanzaría el sitio. Al revés sí: los que ya están quietos le dejan paso
+function separarVigilantes(dt) {
+  const enPie = partida.vigilantes.filter((v) => !v.ko);
+  enPie.forEach((quieto, numero) => {
+    if (quieto.estado !== 'vigilancia') {
+      return;
+    }
+    for (const otro of enPie) {
+      const distancia = Math.hypot(quieto.x - otro.x, quieto.y - otro.y);
+      if (otro === quieto || distancia >= DISTANCIA_PERSONAL) {
+        continue;
+      }
+      // Se aleja del otro. Si están justo en el mismo punto no hay hacia dónde: vale un ángulo cualquiera
+      const angulo = distancia > 0 ? Math.atan2(quieto.y - otro.y, quieto.x - otro.x) : numero;
+      const paso = Math.min((DISTANCIA_PERSONAL - distancia) / 2, VELOCIDAD_APARTARSE * dt);
+      moverConChoques(quieto, Math.cos(angulo) * paso, Math.sin(angulo) * paso, RADIO_VIGILANTE);
+    }
+  });
+}
+
+// Compañero caído: los vigilantes que están cerca y sin paredes en medio lo ven caer (aunque miren a otro lado).
+// Se huelen algo: les sale un «?», su luz se vuelve naranja y van corriendo a ver qué ha pasado.
+// Si por el camino o al llegar te ven, te persiguen y dan la alarma como siempre.
+// Con la alarma sonando no hace falta: ya saben que estás ahí y van a por ti
+function avisarCompaneros(caido) {
+  if (partida.alarma > 0) {
+    return;
+  }
+  for (const otro of partida.vigilantes) {
+    if (otro.ko || otro.estado === 'persecucion') {
+      continue;
+    }
+    const distancia = Math.hypot(caido.x - otro.x, caido.y - otro.y);
+    const angulo = Math.atan2(caido.y - otro.y, caido.x - otro.x);
+    if (distancia <= DISTANCIA_COMPANERO && distanciaLibre(otro.x, otro.y, angulo, distancia) >= distancia) {
+      otro.sospecha = true;
+      otro.estado = 'busqueda';
+      otro.ultimaVista = { x: caido.x, y: caido.y };
+      avisar(otro, 'duda');
+    }
+  }
+}
+
 function dibujarVigilante(vigilante) {
   const { ficha } = vigilante;
   situar(ficha, vigilante.x, vigilante.y, vigilante.angulo);
-  // Si te está viendo, luz roja que parpadea. Si va a por ti por la alarma sin verte, luz roja fija
-  ficha.classList.toggle('alerta', vigilante.estado === 'persecucion');
-  ficha.classList.toggle('buscando', partida.alarma > 0 && vigilante.estado === 'busqueda');
+  // Si te está viendo, luz roja que parpadea. Con la alarma, los demás llevan la luz roja fija.
+  // Sin alarma, si ha visto caer a un compañero, luz naranja
+  const teVe = vigilante.estado === 'persecucion';
+  ficha.classList.toggle('alerta', teVe);
+  ficha.classList.toggle('buscando', partida.alarma > 0 && !teVe);
+  ficha.classList.toggle('sospecha', partida.alarma === 0 && !teVe && vigilante.sospecha);
   // La luz solo se vuelve a recortar si ha cambiado su forma (así el navegador trabaja menos)
   const forma = formaDeLuz(vigilante);
   if (forma !== vigilante.forma) {
@@ -1652,6 +1743,7 @@ function seguirAlarma(sitio, primeraVez = false) {
 }
 
 // Si pasan DURACION_ALARMA segundos sin que nadie te vea, la alarma se apaga
+// y llega por radio la orden de volver cada uno a su puesto
 function actualizarAlarma(dt) {
   if (partida.alarma === 0) {
     return;
@@ -1659,7 +1751,19 @@ function actualizarAlarma(dt) {
   partida.alarma = Math.max(0, partida.alarma - dt);
   if (partida.alarma === 0) {
     apagarAlarma();
+    ordenarVuelta();
   }
+}
+
+// La orden de vuelta: todos los vigilantes que siguen en pie vuelven a su puesto y, al llegar, patrullan
+// como al principio. Sin ella se quedaban para siempre amontonados donde te vieron por última vez
+function ordenarVuelta() {
+  for (const vigilante of partida.vigilantes) {
+    if (!vigilante.ko && vigilante.estado !== 'persecucion') {
+      vigilante.estado = 'vuelta';
+    }
+  }
+  mostrarTexto('Fin de la alarma', partida.jugador.x, partida.jugador.y - 1, 'largo');
 }
 
 function apagarAlarma() {
@@ -1673,6 +1777,7 @@ function actualizarVigilantes(dt) {
   if (!partida.enMarcha) {
     return; // te ha dado una bola en este mismo fotograma: los vigilantes se quedan quietos
   }
+  separarVigilantes(dt);
   for (const vigilante of partida.vigilantes) {
     if (vigilante.ko) {
       continue;
@@ -1705,6 +1810,10 @@ function actualizarVigilantes(dt) {
       perseguir(vigilante, dt);
     } else if (vigilante.estado === 'busqueda') {
       buscar(vigilante, dt);
+    } else if (vigilante.estado === 'vigilancia') {
+      vigilarZona(vigilante, dt);
+    } else if (vigilante.estado === 'vuelta') {
+      volver(vigilante, dt);
     } else {
       patrullar(vigilante, dt);
     }
@@ -2089,7 +2198,6 @@ function huirEnTrineo() {
   situar(pasajero, 2.2, 0.9, 0);
   trineo.appendChild(pasajero);
   trineo.classList.add('despegando');
-  zonaJuego.classList.add('huyendo');
   animarUnaVez(zonaJuego, 'temblor');
   trineo.addEventListener('animationend', (evento) => {
     if (evento.animationName === 'despegar') {
@@ -2189,7 +2297,7 @@ function empezarPlanta(indice) {
   partida.salidaAbierta = false;
   partida.esperaAvisoSalida = 0;
   apagarAlarma();
-  zonaJuego.classList.remove('detenida', 'salida-abierta', 'huyendo');
+  zonaJuego.classList.remove('detenida', 'salida-abierta');
   bajarMusica(false);
   avisoPillado.classList.remove('visible');
   avisoPlanta.classList.remove('visible');

@@ -477,6 +477,11 @@ kbd {
   box-shadow: 0 0 0 3px var(--color-cian), 0 0 28px rgb(34 229 255 / 0.45);
   cursor: none; /* dentro del mapa, el puntero es la mira de neón */
   user-select: none;
+  /* Lo que sale del mapa (la luz de las linternas, los textos, el trineo) se recorta en el borde.
+     Sin esto, la luz de un vigilante cerca del borde hacía la página más grande que la ventana:
+     la barra de desplazamiento aparecía y desaparecía y todo el juego daba saltos hacia un lado.
+     «clip» recorta igual que «hidden», pero sin convertir la zona en una caja con scroll */
+  overflow: clip;
 }
 
 /* Alarma: el borde de la zona de juego se enciende de rojo y late como la luz de una sirena.
@@ -545,11 +550,6 @@ kbd {
   word-spacing: 0.25em;
   color: #ffe6fa;
   text-shadow: var(--brillo-rosa), 0 0 6px #000;
-}
-
-/* Durante la huida en trineo, lo que sale del mapa se recorta (si no, saldría una barra de desplazamiento) */
-.zona-juego.huyendo {
-  overflow: hidden;
 }
 
 /* Avisos de la partida (¡Pillado!, Planta superada): tapan el mapa con un fondo oscuro.
@@ -1786,6 +1786,11 @@ kbd {
   animation-duration: 0.26s;
 }
 
+/* Cuando va a ver qué le ha pasado a un compañero, anda más deprisa que patrullando */
+.ficha.vigilante.sospecha.andando::before {
+  animation-duration: 0.36s;
+}
+
 /* Luz de la linterna: una caja que sale del centro del vigilante hacia delante.
    JavaScript pone --alcance y --apertura (el largo de la luz y la tangente de su ángulo)
    y --forma-luz, el polígono de formaDeLuz() que recorta la luz donde hay paredes o muebles.
@@ -1818,6 +1823,11 @@ kbd {
 .ficha.vigilante.alerta,
 .ficha.vigilante.buscando {
   --color-luz: 255 51 85;
+}
+
+/* Ha visto caer a un compañero: luz naranja. Aún no te ha visto, pero está con la mosca detrás de la oreja */
+.ficha.vigilante.sospecha {
+  --color-luz: 255 150 40;
 }
 
 .ficha.vigilante.alerta::after {
