@@ -57,6 +57,8 @@ const OBJETOS = {
   'J': 'jugador',
   'V': 'vigilante',
   'j': 'dj',          // el duende DJ, en su sala de disco (cerrada: no se puede entrar)
+  'b': 'bailarin-rosa',     // duendes de fiesta que bailan en la pista de la disco
+  'e': 'bailarin-amarillo',
   // Objetos sólidos
   'R': 'regalo',
   'G': 'saco',        // saco de juguetes
@@ -89,11 +91,12 @@ const OBJETOS = {
   'h': 'huellas',     // huellas en la nieve
   'g': 'guirnalda',   // guirnalda de luces sobre un muro
   'o': 'bola-disco',  // bola de discoteca colgada del techo
+  'n': 'neon',        // cartel de neón sobre un muro de la disco (homenaje al DJ que hizo la música)
 };
 
 // Objetos que se dibujan como una sola pieza aunque ocupen varias casillas seguidas
 const UNIBLES = ['banco', 'mesa', 'sofa', 'estanteria', 'taquillas', 'litera',
-                 'encimera', 'escritorio', 'trineo', 'guirnalda', 'cabina', 'altavoz'];
+                 'encimera', 'escritorio', 'trineo', 'guirnalda', 'cabina', 'altavoz', 'neon'];
 
 const PLANTAS = [
   {
@@ -121,11 +124,11 @@ const PLANTAS = [
     ],
     objetos: [
       '..P...........P.................',
-      '..ggggg.ggggggggggg..gggggggg...',
+      '..ggggg.ggggggggggg..nnnnnnnn...',
       '..K.JlR.AR.......l..S...j....S..',
       '..K......TTTT.TTT...S..CCC...S..',
       '..........l..V..........o.......',
-      '..p..OO.R...p..UUUH.............',
+      '..p..OO.R...p..UUUH...b....e....',
       '....................ggggggggggg.',
       '..A...........p..........l...A..',
       '.........l.......l..ffV....p....',
@@ -180,11 +183,11 @@ const PLANTAS = [
       '....l.......G.......p.....G.....',
       '..K..E......R.....R......R......',
       '..K..E..II...V.....RR...........',
-      '..........................gggg..',
+      '..nnnnn...................gggg..',
       '..S.j.S.EE.p..A.WW.W..II.p.RR...',
       '..SCCCS...DDD.........II.lV.....',
       '....o......l.V....l......ff.....',
-      '........OO....R...UU..GG.B......',
+      '...b.e..OO....R...UU..GG.B......',
       '........ggggggg.................',
       '.............P............P.....',
     ],
@@ -224,10 +227,10 @@ const PLANTAS = [
       '...p.V........l....p..l.....F.F.',
       '..G.....Y...f..f....ZZZZ........',
       '............f..f....ZZZZ........',
-      '...DDDD.....V....l..............',
+      '...DDDD.....V....l.........nnnn.',
       '....l......p...MMM...V.....Sj.S.',
       '......V.K..GR...........BI.CCC..',
-      '..XX....K..RG...............o...',
+      '..XX....K..RG..............bo.e.',
       '................................',
       '..K..L.R..l.......B..EEEE....G..',
       '..K.lL....MMM..MM.......l....R..',
@@ -255,18 +258,23 @@ const PALETA = {
   'F': '#6a7088', // metal oscuro
   'G': '#1f8a47', // verde en sombra
   'M': '#4f22b8', // morado oscuro
+  'O': '#b85614', // naranja oscuro
+  'P': '#a8127f', // rosa oscuro
   'R': '#a3162f', // rojo oscuro
   'S': '#cf9268', // piel en sombra
   'U': '#1c2150', // uniforme oscuro
   'W': '#b9c8e2', // blanco en sombra
   'X': '#8e1328', // gorra en sombra
+  'Y': '#c99a1c', // amarillo oscuro
   'c': '#8fe9ff', // cian
+  'e': '#b6ff3b', // verde lima (barritas luminosas)
   'f': '#b4bacf', // metal
   'g': '#43d673', // verde del gorro
   'k': '#120e1a', // contorno
   'l': '#fff6c0', // luz de la linterna
   'm': '#8b4dff', // morado
   'n': '#5a3418', // botas, pelo y saco
+  'o': '#ff8c2e', // naranja
   'p': '#ff2fd6', // rosa neón
   'r': '#ee3350', // rojo
   's': '#f6cda6', // piel
@@ -502,6 +510,120 @@ const SPRITES = {
     '.......kkk...............',
     '.........................',
   ],
+  // duende de fiesta con gorro rosa y gafas de neón: los dos brazos arriba
+  bailarinRosa: [
+    '.............kk..........',
+    '.......kkk.kkcsk.........',
+    '.....kkCsskcckk..........',
+    '....kCCccsckk............',
+    '....kCwwwwk..............',
+    '...kCwppppwkk............',
+    '.kkkwpPPpppwyk...........',
+    'kwwpppPPpppwysk..........',
+    'kWwpppPPpppwysk..........',
+    '.kkkwpPPpppwyk...........',
+    '...kCwppppwkk............',
+    '....kCwwwwk..............',
+    '....kCCccsckk............',
+    '.....kkCsskcckk..........',
+    '.......kkk.kkcsk.........',
+    '.............kk..........',
+  ],
+  // duende de fiesta rosa señalando hacia delante con un brazo
+  bailarinRosa2: [
+    '................kk.......',
+    '.......kkk...kkkcsk......',
+    '.....kkCsskkkccckk.......',
+    '....kCCccsccckkk.........',
+    '....kCwwwwkkk............',
+    '...kCwppppwkk............',
+    '.kkkwpPPpppwyk...........',
+    'kwwpppPPpppwysk..........',
+    'kWwpppPPpppwysk..........',
+    '.kkkwpPPpppwyk...........',
+    '...kCwppppwksk...........',
+    '....kCwwwwcck............',
+    '....kCCccskk.............',
+    '.....kkCssk..............',
+    '.......kkk...............',
+    '.........................',
+  ],
+  // duende de fiesta rosa señalando con el otro brazo
+  bailarinRosa3: [
+    '.........................',
+    '.......kkk...............',
+    '.....kkCssk..............',
+    '....kCCccskk.............',
+    '....kCwwwwcck............',
+    '...kCwppppwksk...........',
+    '.kkkwpPPpppwyk...........',
+    'kwwpppPPpppwysk..........',
+    'kWwpppPPpppwysk..........',
+    '.kkkwpPPpppwyk...........',
+    '...kCwppppwkk............',
+    '....kCwwwwkkk............',
+    '....kCCccsccckkk.........',
+    '.....kkCsskkkccckk.......',
+    '.......kkk...kkkcsk......',
+    '................kk.......',
+  ],
+  // duende de fiesta con gorro amarillo y barritas luminosas: los dos brazos arriba
+  bailarinAmarillo: [
+    '.............kkkk........',
+    '.......kkk.kkoseek.......',
+    '.....kkOsskookkkk........',
+    '....kOOoosokk............',
+    '....kOwwwwk..............',
+    '...kOwyyyywk.............',
+    '.kkkwyYYyyywk............',
+    'kwwyyyYYyyywsk...........',
+    'kWwyyyYYyyywsk...........',
+    '.kkkwyYYyyywk............',
+    '...kOwyyyywk.............',
+    '....kOwwwwk..............',
+    '....kOOoosokk............',
+    '.....kkOsskookkkk........',
+    '.......kkk.kkoseek.......',
+    '.............kkkk........',
+  ],
+  // duende de fiesta amarillo señalando hacia delante con un brazo
+  bailarinAmarillo2: [
+    '................kkkek....',
+    '.......kkk...kkkosek.....',
+    '.....kkOsskkkoookkk......',
+    '....kOOoosoookkk.........',
+    '....kOwwwwkkk............',
+    '...kOwyyyywk.............',
+    '.kkkwyYYyyywk............',
+    'kwwyyyYYyyywsk...........',
+    'kWwyyyYYyyywsk...........',
+    '.kkkwyYYyyywk............',
+    '...kOwyyyywksk...........',
+    '....kOwwwwook............',
+    '....kOOooskk.............',
+    '.....kkOssk..............',
+    '.......kkk...............',
+    '.........................',
+  ],
+  // duende de fiesta amarillo señalando con el otro brazo
+  bailarinAmarillo3: [
+    '.........................',
+    '.......kkk...............',
+    '.....kkOssk..............',
+    '....kOOooskk.............',
+    '....kOwwwwook............',
+    '...kOwyyyywksk...........',
+    '.kkkwyYYyyywk............',
+    'kwwyyyYYyyywsk...........',
+    'kWwyyyYYyyywsk...........',
+    '.kkkwyYYyyywk............',
+    '...kOwyyyywk.............',
+    '....kOwwwwkkk............',
+    '....kOOoosoookkk.........',
+    '.....kkOsskkkoookkk......',
+    '.......kkk...kkkosek.....',
+    '................kkkek....',
+  ],
 };
 
 function crearSprite(dibujo, paso = 0) {
@@ -707,6 +829,7 @@ const partida = {
   esperaDisparo: 0, // segundos que faltan para poder volver a disparar
   alarma: 0,       // segundos que le quedan a la alarma (0: apagada)
   dj: null,        // ficha del duende DJ de la sala de disco
+  bailarines: [],  // fichas de los duendes que bailan en la pista
   altavoces: [],   // altavoces de la sala de disco
   pista: [],       // baldosas de la pista de baile
   pasoPista: null, // combinación de colores que tiene ahora la pista (de 0 a 3)
@@ -1069,6 +1192,11 @@ function dibujarObjetos(planta) {
         partida.dj = crearFicha('dj', fila, columna, Math.PI / 2); // mira hacia abajo, a la pista
         continue;
       }
+      if (tipo.startsWith('bailarin')) {
+        // Clases «bailarin» (lo común a los dos) y «bailarin-rosa» o «bailarin-amarillo». Miran hacia arriba, al DJ
+        partida.bailarines.push(crearFicha(`bailarin ${tipo}`, fila, columna, -Math.PI / 2));
+        continue;
+      }
 
       let medida = { alto: 1, ancho: 1 };
       if (UNIBLES.includes(tipo)) {
@@ -1100,6 +1228,7 @@ function dibujarMapa(planta) {
   partida.proyectiles = [];
   partida.distancias = new Map(); // los mapas de distancias de la planta anterior ya no sirven
   partida.dj = null;
+  partida.bailarines = [];
 
   // Borramos la planta anterior, si la había
   capaMapa.innerHTML = '';
@@ -2112,9 +2241,13 @@ function prepararDisco() {
 // En cada compás de 4 golpes, el DJ pone las manos en los platos, lleva la derecha al mezclador,
 // vuelve a los platos y lleva la izquierda: así parece que está mezclando
 const POSTURAS_DJ = [1, 2, 1, 3];
+// Los bailarines alternan los brazos arriba con señalar a un lado y al otro, cada uno al revés que el otro
+const POSTURAS_BAILARINES = [[1, 2, 1, 3], [1, 3, 1, 2]];
+const GIRO_BAILE = 18; // grados que gira cada bailarín a un lado y al otro, un golpe sí y otro no
 
-// La sala de disco también va al ritmo: en cada golpe el DJ cambia de postura y cabecea,
-// los altavoces laten y la pista de baile cambia de colores. En el silencio de antes de un drop se para todo.
+// La sala de disco también va al ritmo: en cada golpe el DJ cambia de postura y cabecea, los bailarines
+// cambian de paso y giran, los altavoces laten y la pista de baile cambia de colores.
+// En el silencio de antes de un drop se para todo.
 // --bote vale 1 justo al sonar el golpe y baja hasta 0 antes del siguiente: el CSS lo usa para el cabeceo y el latido
 function animarDisco() {
   if (!partida.dj) {
@@ -2130,6 +2263,15 @@ function animarDisco() {
   partida.dj.style.setProperty('--bote', bote);
   partida.dj.classList.toggle('postura-2', postura === 2);
   partida.dj.classList.toggle('postura-3', postura === 3);
+  partida.bailarines.forEach((bailarin, numero) => {
+    const posturaBailarin = bailando ? POSTURAS_BAILARINES[numero % 2][paso] : 1;
+    // Un golpe giran a un lado y el siguiente al otro; el segundo bailarín, al revés que el primero
+    const giro = bailando ? ((paso + numero) % 2 === 0 ? GIRO_BAILE : -GIRO_BAILE) : 0;
+    bailarin.classList.toggle('postura-2', posturaBailarin === 2);
+    bailarin.classList.toggle('postura-3', posturaBailarin === 3);
+    bailarin.style.setProperty('--giro', `${giro}deg`);
+    bailarin.style.setProperty('--bote', bote);
+  });
   for (const altavoz of partida.altavoces) {
     altavoz.style.setProperty('--bote', bote);
   }

@@ -1716,6 +1716,25 @@ kbd {
   background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.95) 0 6%, transparent 26%);
 }
 
+/* Cartel de neón sobre el muro de la disco: homenaje al DJ que hizo la música del juego.
+   La letra depende del ancho del cartel (--ancho, en casillas) para que quepa en las tres salas,
+   pero como mucho mide 0,9 casillas de alto. De vez en cuando parpadea, como un tubo de neón de verdad */
+.pieza.neon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pieza.neon::before {
+  content: "R4D4R · PK5";
+  font-size: min(calc(var(--ancho) * var(--casilla) / 6.5), calc(var(--casilla) * 0.9));
+  line-height: 1;
+  white-space: nowrap;
+  color: #ffe6fa;
+  text-shadow: 0 0 2px #fff, 0 0 6px var(--color-rosa), 0 0 14px var(--color-rosa);
+  animation: zumbido-neon 7s steps(1) infinite;
+}
+
 
 /* ---------- 10. Personajes, bolas y efectos (pixel art) ---------- */
 /* Todo lo que se mueve por el mapa es un .sprite: mide una casilla y se coloca con transform.
@@ -1961,6 +1980,42 @@ kbd {
 
 .ficha.dj::before {
   transform: scale(calc(1 + var(--bote, 0) * 0.12));
+}
+
+/* Duendes de fiesta en la pista: miran al DJ y en cada golpe cambian de paso (.postura-2 y .postura-3:
+   señalan con un brazo o con el otro), giran un poco a un lado o al otro (--giro) y botan con --bote */
+.ficha.bailarin {
+  z-index: 2;
+}
+
+.ficha.bailarin::before {
+  transform: rotate(var(--giro, 0deg)) scale(calc(1 + var(--bote, 0) * 0.12));
+}
+
+.ficha.bailarin-rosa {
+  --sprite: var(--sprite-bailarinRosa);
+  filter: drop-shadow(0 0 3px rgb(255 47 214 / 0.75));
+}
+
+.ficha.bailarin-rosa.postura-2 {
+  --sprite: var(--sprite-bailarinRosa2);
+}
+
+.ficha.bailarin-rosa.postura-3 {
+  --sprite: var(--sprite-bailarinRosa3);
+}
+
+.ficha.bailarin-amarillo {
+  --sprite: var(--sprite-bailarinAmarillo);
+  filter: drop-shadow(0 0 3px rgb(255 210 63 / 0.75));
+}
+
+.ficha.bailarin-amarillo.postura-2 {
+  --sprite: var(--sprite-bailarinAmarillo2);
+}
+
+.ficha.bailarin-amarillo.postura-3 {
+  --sprite: var(--sprite-bailarinAmarillo3);
 }
 
 /* --- Avisos de los vigilantes: «!» cuando te ven y «?» cuando te pierden --- */
@@ -2696,6 +2751,30 @@ kbd {
 /* Si en el sistema operativo está activada la opción de accesibilidad «reducir movimiento»,
    quitamos los parpadeos y los temblores. Las animaciones que dan información
    (bolas, avisos, textos de puntos, el despegue del trineo) se quedan */
+/* Parpadeo del cartel de neón: casi siempre encendido y, una vez cada 7 s, dos fallos rápidos */
+@keyframes zumbido-neon {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  90% {
+    opacity: 0.35;
+  }
+
+  91% {
+    opacity: 1;
+  }
+
+  93% {
+    opacity: 0.55;
+  }
+
+  94% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .titulo-neon,
   .titulo-neon.neon-roto,
@@ -2717,13 +2796,15 @@ kbd {
   /* La sala de disco se queda quieta: ni cabeceos, ni altavoces que laten, ni discos ni bola que giran,
      y la pista cambia de color poco a poco */
   .ficha.dj::before,
+  .ficha.bailarin::before,
   .pieza.altavoz::before {
     transform: none;
   }
 
   .pieza.cabina::before,
   .pieza.cabina::after,
-  .pieza.bola-disco::before {
+  .pieza.bola-disco::before,
+  .pieza.neon::before {
     animation: none;
   }
 
